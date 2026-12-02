@@ -7,6 +7,42 @@ Short notes on concepts we meet while building. One entry per concept: what it i
 - [Client and server](#client-and-server)
 - [HTTP endpoint and health check](#http-endpoint-and-health-check)
 
+## pathlib
+**Phase:** 2
+**What:** `Path` objects represent file paths. Use `/` to join, `.suffix` for extension, `.iterdir()` to list, `.is_file()` to check.
+**Analogy:** A map with named roads instead of typing street addresses by hand.
+**Where:** `backend/photos.py` `scan_photos`.
+
+## EXIF metadata
+**Phase:** 2
+**What:** Hidden data a camera writes into a photo file, such as capture time. Pillow reads it with `getexif()`. Dates live in a sub-block (tag `0x8769`), tag `0x9003` = DateTimeOriginal.
+**Analogy:** A sticky note stuck inside the envelope: the photo is the letter, EXIF is the note.
+**Where:** `backend/photos.py` `read_exif_date`.
+
+## datetime
+**Phase:** 2
+**What:** `datetime.strptime` turns text into a date object; `datetime.fromtimestamp` turns a number of seconds into one. Compare dates directly; sort on them.
+**Analogy:** A calendar you can ask "which is earlier?" without counting days yourself.
+**Where:** `backend/photos.py`.
+
+## dataclasses
+**Phase:** 2
+**What:** `@dataclass` writes the boilerplate for a class that just holds fields. `frozen=True` makes instances read-only.
+**Analogy:** A labelled form that can't be edited after it is filed.
+**Where:** `PhotoDate`, `PlannedMove`.
+
+## Sorting with a key
+**Phase:** 2
+**What:** `list.sort(key=...)` orders items by a value you pick. A tuple key sorts by the first item, then ties by the second.
+**Analogy:** Sort guests by last name, then first name.
+**Where:** `backend/planner.py` `build_plan`.
+
+## Exception handling
+**Phase:** 2
+**What:** Use `try/except` around code that can fail on bad input (corrupt image). Catch the specific error, and return a safe fallback instead of crashing.
+**Analogy:** A smoke detector that warns you and keeps the house running, rather than shutting the power off.
+**Where:** `read_exif_date`.
+
 ## Virtual environment
 **Phase:** 1
 **What:** An isolated folder (`.venv/`) holding one project's Python packages, so projects don't clash.
