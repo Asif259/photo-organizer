@@ -1,0 +1,18 @@
+{
+  "_comment": "Shared naming rules. Python (backend/tests/test_naming_consistency.py) and TypeScript (frontend/scripts/check-naming.mts) both must pass every case.",
+  "descriptions": [
+    { "input": "  Summer   Trip ", "valid": true, "slug": "summer-trip" },
+    { "input": "", "valid": true, "slug": "photo" },
+    { "input": "   ", "valid": true, "slug": "photo" },
+    { "input": "beach2", "valid": true, "slug": "beach2" },
+    { "input": "trip!", "valid": false },
+    { "input": "../etc", "valid": false },
+    { "input": "a/b", "valid": false },
+    { "input": "-leading", "valid": false },
+    { "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "valid": false }
+  ],
+  "filenames": [
+    { "year": 2025, "month": 8, "description": "Summer Trip", "seq": 1, "extension": ".JPG", "expected": "2025-08-summer-trip-001.jpg" },
+    { "year": 2024, "month": 12, "description": "", "seq": 12, "extension": ".png", "expected": "2024-12-photo-012.png" }
+  ]
+}

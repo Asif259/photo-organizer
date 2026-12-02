@@ -32,6 +32,12 @@ A simple Photo Organizer that:
 - Occasionally give small coding exercises.
 - Teach testing and debugging as part of each phase, not as an afterthought.
 
+## Naming rules (shared by Python and TypeScript)
+- Source of truth: `shared/naming-cases.json`. Python tests and `frontend/scripts/check-naming.mts` must both pass it (`npm run check:naming` in `frontend/`).
+- Description: optional, max 40 chars, letters/digits/spaces/hyphens, must start with a letter or digit. Empty means `photo`.
+- Folder: `YYYY/MM`. Filename: `YYYY-MM-<slug>-NNN.<ext lowercased>`. `NNN` counts per month, in order of capture date, then filename.
+- Date order: EXIF capture date, then file creation date, then modification date. Each photo records which one it used.
+
 ## Safety rules (non-negotiable)
 - Never modify the user's original photographs without explicit approval. Test with copies or with generated sample files.
 - Never delete or move original files as part of a test run.

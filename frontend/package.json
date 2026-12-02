@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "check:naming": "node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON scripts/check-naming.mts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

@@ -1,10 +1,12 @@
 "use client";
 
+import { useState } from "react";
+
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatDate, type PlannedPhoto } from "@/lib/photos";
+import { describeError, formatDate, type PlannedPhoto } from "@/lib/photos";
 
 type Props = {
   photo: PlannedPhoto;
@@ -13,17 +15,25 @@ type Props = {
 
 export function PhotoCard({ photo, onDescriptionChange }: Props) {
   const isExif = photo.dateSource === "exif";
+  const [previewBroken, setPreviewBroken] = useState(false);
+  const error = describeError(photo.description);
+  const errorId = `description-error-${photo.id}`;
 
   return (
     <Card className="overflow-hidden py-0">
       <div className="aspect-square bg-muted">
-        {photo.previewUrl ? (
+        {photo.previewUrl && !previewBroken ? (
           // Blob URL from a local file, so next/image optimization does not apply.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo.previewUrl} alt={photo.originalName} className="h-full w-full object-cover" />
+          <img
+            src={photo.previewUrl}
+            alt={photo.originalName}
+            className="h-full w-full object-cover"
+            onError={() => setPreviewBroken(true)}
+          />
         ) : (
-          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-            Demo photo
+          <div className="flex h-full items-center justify-center p-4 text-center text-sm text-muted-foreground">
+            {photo.file ? "Preview unavailable. The file may be corrupted." : "Demo photo"}
           </div>
         )}
       </div>
@@ -31,10 +41,10 @@ export function PhotoCard({ photo, onDescriptionChange }: Props) {
       <CardContent className="space-y-2 p-3">
         <div className="space-y-0.5 text-xs text-muted-foreground">
           <p>
-            Original: <span className="text-foreground">{photo.originalName}</span>
+            Original: <span className="break-all text-foreground">{photo.originalName}</span>
           </p>
           <p>
-            Proposed: <span className="font-medium text-foreground">{photo.folder}/{photo.proposedName}</span>
+            Proposed: <span className="break-all font-medium text-foreground">{photo.folder}/{photo.proposedName}</span>
           </p>
         </div>
 
@@ -56,8 +66,16 @@ export function PhotoCard({ photo, onDescriptionChange }: Props) {
           id={`description-${photo.id}`}
           value={photo.description}
           placeholder="photo"
+          maxLength={200}
+          aria-invalid={error !== null}
+          aria-describedby={error ? errorId : undefined}
           onChange={(event) => onDescriptionChange(photo.id, event.target.value)}
         />
+        {error && (
+          <p id={errorId} className="text-xs text-destructive">
+            {error}
+          </p>
+        )}
       </CardContent>
     </Card>
   );

@@ -3,6 +3,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, StringConstraints
 
+from planner import DESCRIPTION_MAX_LENGTH, DESCRIPTION_PATTERN
+
 DateSource = Literal["exif", "created", "modified"]
 
 # Letters, digits, spaces, hyphens only. Blocks "/", "..", and other path-like input.
@@ -11,8 +13,8 @@ Description = Annotated[
     StringConstraints(
         strip_whitespace=True,
         min_length=1,
-        max_length=40,
-        pattern=r"^[A-Za-z0-9][A-Za-z0-9 \-]*$",
+        max_length=DESCRIPTION_MAX_LENGTH,
+        pattern=DESCRIPTION_PATTERN,
     ),
 ]
 

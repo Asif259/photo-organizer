@@ -34,13 +34,35 @@ export const DEMO_PHOTOS: PhotoItem[] = [
   { id: "demo-3", originalName: "scan_0007.png", takenAt: new Date(2024, 11, 31, 12), dateSource: "modified", description: "" },
 ];
 
+// Same rules as backend/planner.py (see shared/naming-cases.json).
+export const DESCRIPTION_MAX_LENGTH = 40;
+const DESCRIPTION_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 -]*$/;
+
+/** Returns an error message for an invalid description, or null when it is valid. Empty is valid. */
+export function describeError(description: string): string | null {
+  const text = description.trim();
+  if (text.length > DESCRIPTION_MAX_LENGTH) {
+    return `Keep it to ${DESCRIPTION_MAX_LENGTH} characters or fewer.`;
+  }
+  if (text && !DESCRIPTION_PATTERN.test(text)) {
+    return "Use only letters, digits, spaces and hyphens.";
+  }
+  return null;
+}
+
 export function slugify(text: string): string {
   return text.trim().toLowerCase().split(/\s+/).filter(Boolean).join("-") || "photo";
 }
 
 export function extensionOf(name: string): string {
+  // A dot at position 0 is a hidden name (".jpg"), not an extension, matching Python's Path.suffix.
   const dot = name.lastIndexOf(".");
-  return dot >= 0 ? name.slice(dot).toLowerCase() : "";
+  return dot > 0 ? name.slice(dot).toLowerCase() : "";
+}
+
+/** Two drops of the same file count as one photo. */
+export function fileKey(file: File): string {
+  return `${file.name}|${file.size}|${file.lastModified}`;
 }
 
 export function formatDate(date: Date): string {

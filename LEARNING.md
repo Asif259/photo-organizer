@@ -7,6 +7,48 @@ Short notes on concepts we meet while building. One entry per concept: what it i
 - [Client and server](#client-and-server)
 - [HTTP endpoint and health check](#http-endpoint-and-health-check)
 
+## Atomic no-overwrite copy
+**Phase:** 5
+**What:** Write to `name.part`, then `os.link(part, final)`. Link is atomic and fails if `final` exists, so no check-then-write race can overwrite a file. Then delete the `.part`.
+**Analogy:** Filing a document in a drawer that refuses to close if a file with that name already sits there.
+**Where:** `copy_no_overwrite` in `backend/organizer.py`.
+
+## Checksums and data integrity
+**Phase:** 5
+**What:** `sha256` is a fingerprint of the bytes. Hash the source while copying, hash the copy afterwards; if they differ, delete the copy. The log stores the fingerprint for later checks.
+**Analogy:** Photocopying a signed contract and comparing the signatures before trusting the copy.
+**Where:** `sha256_file`, `apply_plan` in `backend/organizer.py`.
+
+## Journal and recovery
+**Phase:** 5
+**What:** Append one JSON line per finished copy, and `fsync` it. A re-run reads the journal and skips completed work. A torn last line from a crash is ignored.
+**Analogy:** A checklist on the wall: tick each box as you finish, so after an interruption you resume where you stopped.
+**Where:** `.organize-log.jsonl`, `read_log`, `append_log`.
+
+## Memory: streaming chunks
+**Phase:** 5
+**What:** Read and write files in 1 MiB chunks instead of loading whole files. Memory stays flat regardless of photo size. The browser ZIP is the exception: JSZip holds the whole archive in memory, so big libraries should use the local tool.
+**Analogy:** Pouring water through a hose in buckets, not hauling the whole pool at once.
+**Where:** `CHUNK_SIZE` in `backend/organizer.py`; `buildOrganizedZip` in `frontend/lib/zip.ts`.
+
+## Bounded concurrency
+**Phase:** 5
+**What:** `mapLimit` runs at most N async jobs at once. Starting 2,000 file reads together costs memory and slows the UI; a small pool finishes faster overall.
+**Analogy:** Six cashiers serving a queue, not 2,000 people at the counter at once.
+**Where:** `frontend/lib/concurrency.ts`.
+
+## Web Workers (not used yet)
+**Phase:** 5
+**What:** A Web Worker runs JavaScript on a background thread so the UI stays responsive. Add one only when measured UI blocking appears.
+**Analogy:** A kitchen assistant doing prep, so the chef keeps talking to customers.
+**Where:** Not implemented. Decision in the Phase 5 summary.
+
+## Shared rules across languages
+**Phase:** 5
+**What:** One JSON fixture (`shared/naming-cases.json`) is read by both the Python tests and a Node script. A rule change that breaks either side fails a test.
+**Analogy:** Two cookbooks sharing one master recipe card: if the card changes, both kitchens hear about it.
+**Where:** `backend/tests/test_naming_consistency.py`, `frontend/scripts/check-naming.mts`.
+
 ## Browser File APIs
 **Phase:** 4
 **What:** A `<input type="file">` or a drop event gives `File` objects. A `File` can be read (`exifr`), turned into a preview with `URL.createObjectURL` (revoke it later), and packed into a ZIP. Files never leave the device unless code sends them.
