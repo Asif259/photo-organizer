@@ -71,11 +71,16 @@ export function formatDate(date: Date): string {
 }
 
 // Same rules as the backend planner: sort by date then name, number per month.
+// Code-point comparison, like Python's str ordering. localeCompare is locale-dependent
+// and would order "a.jpg" before "B.jpg", giving different NNN numbers than the backend.
+function compareCodePoints(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 export function planPhotos(items: PhotoItem[]): PlannedPhoto[] {
   const sorted = [...items].sort(
     (a, b) =>
-      a.takenAt.getTime() - b.takenAt.getTime() ||
-      a.originalName.localeCompare(b.originalName),
+      a.takenAt.getTime() - b.takenAt.getTime() || compareCodePoints(a.originalName, b.originalName),
   );
 
   const counts = new Map<string, number>();
@@ -95,6 +100,7 @@ export function planPhotos(items: PhotoItem[]): PlannedPhoto[] {
 }
 
 export function groupByMonth(photos: PlannedPhoto[]): MonthGroup[] {
+  // Input is already in plan order (see planPhotos), so groups come out in date order.
   const groups = new Map<string, MonthGroup>();
   for (const photo of photos) {
     const key = photo.folder.replace("/", "-");

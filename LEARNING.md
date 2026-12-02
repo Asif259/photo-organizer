@@ -7,6 +7,42 @@ Short notes on concepts we meet while building. One entry per concept: what it i
 - [Client and server](#client-and-server)
 - [HTTP endpoint and health check](#http-endpoint-and-health-check)
 
+## Unit vs integration tests
+**Phase:** 6
+**What:** A unit test checks one function with fake inputs (`planPhotos` ordering). An integration test runs several parts together on real data (sample photos → ZIP → reopen → compare bytes). Unit tests are fast and pinpoint bugs; integration tests catch the seams between parts.
+**Analogy:** Testing each brick's strength (unit) versus building a wall and pushing on it (integration).
+**Where:** `frontend/tests/photos.test.mts` (unit), `frontend/tests/zip.integration.test.mts`, `backend/tests/test_organizer.py`.
+
+## Regression tests
+**Phase:** 6
+**What:** When a bug is found, first write a test that fails on it, then fix. The test then guards against the bug coming back. The re-run bug (a new photo silently skipped) has its own test.
+**Analogy:** Keeping the broken part to prove the repair worked, then testing that it stays fixed.
+**Where:** `test_new_earlier_photo_shifts_numbers_and_is_refused_not_skipped`.
+
+## Debugging approach
+**Phase:** 6
+**What:** Reproduce first, shrink the case, read the logs, then change one thing at a time. Use the browser's console and the test output as evidence, not guesses.
+**Analogy:** A mechanic who reproduces the noise before touching the engine.
+**Where:** Playwright console checks, `pytest -q`, `npm test`.
+
+## Environment variables
+**Phase:** 6
+**What:** Settings that change per environment (URLs, allowed origins) live outside the code. Server-only variables stay secret. `NEXT_PUBLIC_*` variables are copied into the browser bundle at build time, so changing one needs a rebuild.
+**Analogy:** A hotel key card configured at check-in (build time) versus a room safe code you can change any time (runtime).
+**Where:** `frontend/lib/api.ts` (`NEXT_PUBLIC_API_URL`), `backend/main.py` (`CORS_ORIGINS`, `SAMPLE_DIR`).
+
+## Production build
+**Phase:** 6
+**What:** `next build` compiles and optimizes the app ahead of time; `next start` serves it. Dev mode skips optimization and hot-reloads, so bugs can differ. Test the production build before deploying.
+**Analogy:** Rehearsing with the real stage setup, not the sound check.
+**Where:** `frontend/package.json` scripts.
+
+## Serverless functions and cold starts
+**Phase:** 6
+**What:** A serverless function runs only when called. The first call after idle time must start the runtime (a cold start), which adds latency. Limits such as duration and memory apply per call.
+**Analogy:** A shop that opens its doors only when a customer arrives; the first customer waits for the lights to come on.
+**Where:** Why the backend is optional: `checkBackend` in `frontend/lib/api.ts` times out after 3 seconds and reports "unreachable".
+
 ## Atomic no-overwrite copy
 **Phase:** 5
 **What:** Write to `name.part`, then `os.link(part, final)`. Link is atomic and fails if `final` exists, so no check-then-write race can overwrite a file. Then delete the `.part`.

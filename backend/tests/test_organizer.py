@@ -1,8 +1,10 @@
+import errno
 from pathlib import Path
 
 import pytest
 
-from organizer import LOG_NAME, apply_plan, read_log, sha256_file
+import organizer
+from organizer import LOG_NAME, PlanConflictError, apply_plan, read_log, sha256_file
 from planner import build_plan
 
 
@@ -42,6 +44,19 @@ def test_rerun_skips_completed_copies(layout):
     assert len(read_log(dest / LOG_NAME)) == 2
 
 
+def test_new_earlier_photo_shifts_numbers_and_is_refused_not_skipped(layout, make_jpeg):
+    # Regression for a silent-skip bug: a new photo renumbers the others.
+    source, dest = layout
+    apply_plan(build_plan(source, Path(), "trip"), dest)
+    before = snapshot(dest / "2025/08")
+    make_jpeg(source / "x.jpg", exif_date="2025:08:01 09:00:00")  # earliest in August
+
+    with pytest.raises(PlanConflictError):
+        apply_plan(build_plan(source, Path(), "trip"), dest)
+
+    assert snapshot(dest / "2025/08") == before  # nothing copied, nothing overwritten
+
+
 def test_never_overwrites_an_unrecorded_file(layout):
     source, dest = layout
     plan = build_plan(source, Path(), "trip")
@@ -65,11 +80,15 @@ def test_log_records_checksum_matching_the_copy(layout):
     assert record["sha256"] == sha256_file(source / "a.jpg")
 
 
-def test_torn_last_log_line_is_ignored(layout):
+def test_torn_or_malformed_log_lines_are_ignored(layout):
     source, dest = layout
     apply_plan(build_plan(source, Path(), "trip"), dest)
     log = dest / LOG_NAME
-    log.write_text(log.read_text() + '{"destination": "2025/08/half')  # simulated crash mid-write
+    log.write_text(
+        log.read_text()
+        + '{"destination": "2025/08/half'  # crash mid-write
+        + '\n{"destination": "no-source-key"}\n'  # valid JSON, wrong shape
+    )
 
     assert len(read_log(log)) == 2
 
@@ -85,6 +104,39 @@ def test_leftover_part_file_from_crash_is_cleaned_up(layout):
 
     assert results[0].status == "copied"
     assert not stale.exists()
+
+
+def test_fallback_without_hard_links_keeps_no_overwrite(layout, monkeypatch):
+    # exFAT and some network drives reject os.link. The fallback must still refuse overwrites.
+    source, dest = layout
+
+    def no_hard_links(src, dst):
+        raise OSError(errno.EPERM, "hard links not supported")
+
+    monkeypatch.setattr(organizer.os, "link", no_hard_links)
+    plan = build_plan(source, Path(), "trip")
+
+    results = apply_plan(plan, dest)
+
+    assert [r.status for r in results] == ["copied", "copied"]
+    assert (dest / plan[0].destination).read_bytes() == (source / "a.jpg").read_bytes()
+    assert not (dest / (plan[0].destination.as_posix() + ".part")).exists()
+
+
+def test_fallback_refuses_existing_destination(layout, monkeypatch, tmp_path):
+    source, _ = layout
+
+    def no_hard_links(src, dst):
+        raise OSError(errno.EPERM, "hard links not supported")
+
+    monkeypatch.setattr(organizer.os, "link", no_hard_links)
+    target = tmp_path / "taken.jpg"
+    target.write_bytes(b"keep me")
+
+    with pytest.raises(FileExistsError):
+        organizer.copy_no_overwrite(source / "a.jpg", target)
+
+    assert target.read_bytes() == b"keep me"
 
 
 def test_corrupted_image_is_copied_with_modified_date_label(tmp_path):

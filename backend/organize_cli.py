@@ -9,7 +9,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from organizer import apply_plan
+from organizer import PlanConflictError, apply_plan
 from planner import build_plan, validate_description
 
 
@@ -38,7 +38,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\nDry run: {len(plan)} file(s) planned. Nothing copied. Add --apply to copy.")
         return 0
 
-    results = apply_plan(plan, dest)
+    try:
+        results = apply_plan(plan, dest)
+    except PlanConflictError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
     counts: dict[str, int] = {}
     for result in results:
         counts[result.status] = counts.get(result.status, 0) + 1

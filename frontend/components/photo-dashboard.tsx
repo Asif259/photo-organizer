@@ -6,7 +6,7 @@ import { PhotoCard } from "@/components/photo-card";
 import { PhotoDropzone } from "@/components/photo-dropzone";
 import { PlanPreview } from "@/components/plan-preview";
 import { Button } from "@/components/ui/button";
-import { checkBackend } from "@/lib/api";
+import { checkBackend, type BackendStatus } from "@/lib/api";
 import { mapLimit } from "@/lib/concurrency";
 import { readPhotoInfo } from "@/lib/metadata";
 import {
@@ -25,6 +25,18 @@ const METADATA_CONCURRENCY = 6;
 const LARGE_COUNT = 500;
 const LARGE_BYTES = 1024 * 1024 * 1024; // 1 GiB
 
+// randomUUID exists only in secure contexts (https or localhost). A phone on a LAN over http lacks it.
+function newId(): string {
+  return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+const BACKEND_LABELS: Record<BackendStatus | "checking", string> = {
+  checking: "Checking backend…",
+  online: "Backend online",
+  unreachable: "Backend unreachable (not needed)",
+  "not-configured": "Backend not configured (not needed)",
+};
+
 export function PhotoDashboard() {
   const [items, setItems] = useState<PhotoItem[]>(DEMO_PHOTOS);
   const [isReading, setIsReading] = useState(false);
@@ -32,7 +44,7 @@ export function PhotoDashboard() {
   const [zip, setZip] = useState<Zip | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
+  const [backend, setBackend] = useState<BackendStatus | "checking">("checking");
 
   // Blob URLs must be revoked to free memory. Track them so unmount can clean up.
   const previewUrls = useRef<string[]>([]);
@@ -41,9 +53,9 @@ export function PhotoDashboard() {
     return () => urls.forEach((url) => URL.revokeObjectURL(url));
   }, []);
 
-  // Backend is optional: the status badge is the only thing that uses it.
+  // Backend is optional: the status label is the only thing that uses it.
   useEffect(() => {
-    checkBackend().then(setBackendOnline);
+    checkBackend().then(setBackend);
   }, []);
 
   const planned = useMemo(() => planPhotos(items), [items]);
@@ -55,10 +67,15 @@ export function PhotoDashboard() {
   const hasInvalidDescription = items.some((item) => describeError(item.description) !== null);
 
   // The ZIP is valid only for the exact item list it was built from.
-  // Any edit creates a new array, so the old ZIP stops matching and is not downloadable.
   const zipIsCurrent = zip !== null && zip.items === items;
   const canOrganize =
     items.length > 0 && items.every((item) => item.file) && !hasInvalidDescription;
+
+  // Every change to the photo list makes the ZIP stale. Drop its Blob so the memory is freed.
+  function replaceItems(update: (prev: PhotoItem[]) => PhotoItem[]) {
+    setItems(update);
+    setZip(null);
+  }
 
   async function addFiles(files: File[]) {
     if (files.length === 0) return;
@@ -86,7 +103,7 @@ export function PhotoDashboard() {
         const previewUrl = URL.createObjectURL(file);
         previewUrls.current.push(previewUrl);
         return {
-          id: crypto.randomUUID(),
+          id: newId(),
           originalName: file.name,
           description: "",
           file,
@@ -95,7 +112,7 @@ export function PhotoDashboard() {
         };
       });
       // First real file replaces the demo cards. Later files are appended.
-      setItems((prev) => [...prev.filter((item) => item.file), ...added]);
+      replaceItems((prev) => [...prev.filter((item) => item.file), ...added]);
     } catch {
       setError("Could not read some files. Try again.");
     } finally {
@@ -104,13 +121,13 @@ export function PhotoDashboard() {
   }
 
   function setDescription(id: string, description: string) {
-    setItems((prev) => prev.map((item) => (item.id === id ? { ...item, description } : item)));
+    replaceItems((prev) => prev.map((item) => (item.id === id ? { ...item, description } : item)));
   }
 
   function clearAll() {
     previewUrls.current.forEach((url) => URL.revokeObjectURL(url));
     previewUrls.current = [];
-    setItems([]);
+    replaceItems(() => []);
     setError(null);
     setNotice(null);
   }
@@ -135,12 +152,11 @@ export function PhotoDashboard() {
     const link = document.createElement("a");
     link.href = url;
     link.download = "photo-organized.zip";
+    document.body.appendChild(link); // Firefox ignores clicks on detached links
     link.click();
+    link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-
-  const backendLabel =
-    backendOnline === null ? "Checking backend…" : backendOnline ? "Backend online" : "Backend offline (not needed)";
 
   const countLabel =
     items.length === 0
@@ -152,7 +168,7 @@ export function PhotoDashboard() {
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">Photo Organizer</h1>
         <span className="text-xs text-muted-foreground" aria-live="polite">
-          {backendLabel}
+          {BACKEND_LABELS[backend]}
         </span>
       </header>
 

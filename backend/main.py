@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from typing import Annotated
 
@@ -10,15 +11,19 @@ from schemas import PhotoInfo, PlanItem, PlanRequest, PlanResponse
 
 app = FastAPI(title="Photo Organizer API")
 
-# Browser calls from the Next.js dev server are cross-origin (different port).
+# Environment variables (set in .env locally, or in the Vercel dashboard when deployed).
+# CORS_ORIGINS: comma-separated list of frontend origins allowed to call this API. Never "*".
+# SAMPLE_DIR: server-side folder the API reads. Clients cannot choose it.
+CORS_ORIGINS = [o.strip() for o in os.environ.get("CORS_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
+SAMPLE_DIR = Path(os.environ.get("SAMPLE_DIR", Path(__file__).resolve().parent.parent / "sample_photos"))
+
+# Browser calls from the frontend are cross-origin (different host or port).
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=CORS_ORIGINS,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
-
-SAMPLE_DIR = Path(__file__).resolve().parent.parent / "sample_photos"
 
 
 def get_sample_dir() -> Path:

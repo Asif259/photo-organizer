@@ -71,6 +71,15 @@ def test_missing_sample_folder_hides_server_path(client, sample_dir):
     assert "does-not-exist" not in response.text
 
 
+def test_cors_refuses_unlisted_origin(client):
+    response = client.options(
+        "/api/plan",
+        headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"},
+    )
+
+    assert "access-control-allow-origin" not in response.headers
+
+
 def test_cors_allows_frontend_origin(client):
     response = client.options(
         "/api/plan",

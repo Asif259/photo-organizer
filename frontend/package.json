@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "check:naming": "node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON scripts/check-naming.mts"
+    "check:naming": "node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON scripts/check-naming.mts",
+    "test": "node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/*.test.mts\""
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

@@ -1,0 +1,4 @@
+# Test tools only. Deployments read requirements.txt, so these stay out of the function bundle.
+-r requirements.txt
+pytest
+httpx
