@@ -9,3 +9,5 @@ sample_photos/*
 .playwright-mcp/
 .vercel/
 .env
+.vercel
+.env*
