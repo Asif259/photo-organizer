@@ -7,6 +7,42 @@ Short notes on concepts we meet while building. One entry per concept: what it i
 - [Client and server](#client-and-server)
 - [HTTP endpoint and health check](#http-endpoint-and-health-check)
 
+## HTTP, REST, and endpoints
+**Phase:** 3
+**What:** HTTP is request-response: the client sends a method (GET reads, POST creates/runs), a path, and optional JSON body; the server returns a status code and body. A REST endpoint is one method + one path with a clear job.
+**Analogy:** A restaurant counter: you order from the menu (endpoints) and the kitchen returns a plate or a "sorry, not available" (status code).
+**Where:** `backend/main.py`: `GET /api/photos`, `POST /api/plan`.
+
+## Status codes
+**Phase:** 3
+**What:** 200 success, 422 input failed validation, 500 server fault. 4xx blames the client, 5xx blames the server.
+**Analogy:** 422 is "your form is incomplete"; 500 is "the kitchen is on fire".
+**Where:** `main.py`, `tests/test_api.py`.
+
+## Pydantic schemas
+**Phase:** 3
+**What:** A `BaseModel` declares the shape of JSON in and out. FastAPI validates requests automatically and filters responses to the declared fields.
+**Analogy:** A bouncer with a guest list: anything not on the list is turned away or dropped.
+**Where:** `backend/schemas.py`.
+
+## Dependency injection (`Depends`)
+**Phase:** 3
+**What:** FastAPI passes a value into an endpoint by declaring `Depends(function)`. Tests can swap the function with `app.dependency_overrides`.
+**Analogy:** A plug-in part: swap the real power supply for a test battery without rewiring the device.
+**Where:** `get_sample_dir` in `backend/main.py`.
+
+## Path safety
+**Phase:** 3
+**What:** Never let a client pick a server path. The server chooses the folder; the client sends only names. Validated text (`pattern`) blocks `..` and `/`.
+**Analogy:** A library lets you request a book by title, not by walking into the storage room yourself.
+**Where:** `Description` in `backend/schemas.py`, `get_sample_dir` in `backend/main.py`.
+
+## CORS
+**Phase:** 3
+**What:** A browser blocks JavaScript from reading responses from a different origin (scheme + host + port) unless the server sends `Access-Control-Allow-Origin`. `localhost:3000` (frontend) and `localhost:8000` (API) are different origins.
+**Analogy:** A building's security desk: it checks the visitor's ID before letting them into a different floor.
+**Where:** `CORSMiddleware` in `backend/main.py`.
+
 ## pathlib
 **Phase:** 2
 **What:** `Path` objects represent file paths. Use `/` to join, `.suffix` for extension, `.iterdir()` to list, `.is_file()` to check.
