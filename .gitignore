@@ -6,3 +6,4 @@ node_modules/
 .env*.local
 sample_photos/*
 !sample_photos/.gitkeep
+.playwright-mcp/

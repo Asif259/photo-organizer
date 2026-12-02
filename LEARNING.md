@@ -7,6 +7,36 @@ Short notes on concepts we meet while building. One entry per concept: what it i
 - [Client and server](#client-and-server)
 - [HTTP endpoint and health check](#http-endpoint-and-health-check)
 
+## Browser File APIs
+**Phase:** 4
+**What:** A `<input type="file">` or a drop event gives `File` objects. A `File` can be read (`exifr`), turned into a preview with `URL.createObjectURL` (revoke it later), and packed into a ZIP. Files never leave the device unless code sends them.
+**Analogy:** Handing a photo across the table: you can look at it, copy it, or put it in an envelope, but the original stays in your hand.
+**Where:** `components/photo-dropzone.tsx`, `lib/metadata.ts`, `lib/zip.ts`.
+
+## Client components and state
+**Phase:** 4
+**What:** `"use client"` marks components that run in the browser and can hold state. `useState` holds data that changes; `useMemo` caches derived data (the plan) so it recomputes only when items change.
+**Analogy:** A whiteboard (state) that the app redraws from; `useMemo` is the copy you only redo when the whiteboard changes.
+**Where:** `components/photo-dashboard.tsx`.
+
+## Immutable updates and stale results
+**Phase:** 4
+**What:** Changing state means creating a new array or object, never mutating the old one. Comparing references (`zip.items === items`) then tells you whether a cached result still matches the current data.
+**Analogy:** Each edit prints a new page. A label printed for page 3 is valid only while page 3 is the current one.
+**Where:** `zipIsCurrent` in `components/photo-dashboard.tsx`.
+
+## Dynamic import
+**Phase:** 4
+**What:** `await import("pkg")` loads a module only when that line runs, instead of at page load. Use it for heavy libraries needed only on an action.
+**Analogy:** Ordering a part only when the machine needs it, instead of stocking it at the start of the day.
+**Where:** `lib/metadata.ts` (exifr), `lib/zip.ts` (jszip).
+
+## Optional backend
+**Phase:** 4
+**What:** The dashboard works with no backend. The backend check is a timed `fetch` to `/health`; if it fails or hangs, the badge shows offline and nothing else changes.
+**Analogy:** A car's GPS: nice to have, but driving doesn't stop when it's down.
+**Where:** `lib/api.ts`, `components/photo-dashboard.tsx`.
+
 ## HTTP, REST, and endpoints
 **Phase:** 3
 **What:** HTTP is request-response: the client sends a method (GET reads, POST creates/runs), a path, and optional JSON body; the server returns a status code and body. A REST endpoint is one method + one path with a clear job.

@@ -1,0 +1,80 @@
+"use client";
+
+import { useRef, useState, type DragEvent } from "react";
+
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const ACCEPTED_TYPES = ["image/jpeg", "image/png"];
+
+// "webkitdirectory" lets the user pick a whole folder. Not in React's types, so we add it.
+const FOLDER_PICKER = { webkitdirectory: "" } as Record<string, string>;
+
+type Props = {
+  onFiles: (files: File[]) => void;
+};
+
+export function PhotoDropzone({ onFiles }: Props) {
+  const photoInput = useRef<HTMLInputElement>(null);
+  const folderInput = useRef<HTMLInputElement>(null);
+  const [isOver, setIsOver] = useState(false);
+
+  function take(list: FileList | null, input: HTMLInputElement | null) {
+    if (!list) return;
+    onFiles(Array.from(list).filter((file) => ACCEPTED_TYPES.includes(file.type)));
+    // Reset so picking the same files again still fires onChange.
+    if (input) input.value = "";
+  }
+
+  function handleDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setIsOver(false);
+    take(event.dataTransfer.files, null);
+  }
+
+  return (
+    <div
+      role="region"
+      aria-label="Photo drop zone"
+      onDragOver={(event) => {
+        event.preventDefault();
+        setIsOver(true);
+      }}
+      onDragLeave={() => setIsOver(false)}
+      onDrop={handleDrop}
+      className={cn(
+        "flex flex-col items-center gap-3 rounded-xl border-2 border-dashed p-8 text-center transition-colors",
+        isOver ? "border-primary bg-primary/5" : "border-muted-foreground/30",
+      )}
+    >
+      <p className="font-medium">Drag JPEG or PNG photos here</p>
+      <p className="text-sm text-muted-foreground">Files stay on your device.</p>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button type="button" onClick={() => photoInput.current?.click()}>
+          Choose photos
+        </Button>
+        <Button type="button" variant="outline" onClick={() => folderInput.current?.click()}>
+          Choose folder
+        </Button>
+      </div>
+
+      <input
+        ref={photoInput}
+        type="file"
+        accept="image/jpeg,image/png"
+        multiple
+        hidden
+        onChange={(event) => take(event.target.files, event.target)}
+      />
+      <input
+        ref={folderInput}
+        type="file"
+        accept="image/jpeg,image/png"
+        multiple
+        hidden
+        {...FOLDER_PICKER}
+        onChange={(event) => take(event.target.files, event.target)}
+      />
+    </div>
+  );
+}
