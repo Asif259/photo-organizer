@@ -8,25 +8,41 @@ import { PlanPreview } from "@/components/plan-preview";
 import { Button } from "@/components/ui/button";
 import { checkBackend, type BackendStatus } from "@/lib/api";
 import { captionToDescription } from "@/lib/ai/caption-to-description";
-import { CaptionError, captionPhoto, isAiSupported } from "@/lib/ai/captioner";
+import { AnalysisError, analyzePhoto, isAiSupported } from "@/lib/ai/analyzer";
+import type { ModelName } from "@/lib/ai/analyze-model";
 import { mapLimit } from "@/lib/concurrency";
 import { readPhotoInfo } from "@/lib/metadata";
 import {
   DEMO_PHOTOS,
+  SMART_FOLDERS,
   describeError,
   fileKey,
+  groupByFolder,
   groupByMonth,
   planPhotos,
+  type Organization,
   type PhotoItem,
 } from "@/lib/photos";
 import { buildOrganizedZip } from "@/lib/zip";
 
-type Zip = { items: PhotoItem[]; blob: Blob };
+type Zip = { items: PhotoItem[]; blob: Blob; organization: Organization; renames: Record<string, string> };
 
 const METADATA_CONCURRENCY = 6;
 const AI_BATCH_SIZE = 4; // photos per batch; the page yields to the browser between batches
 const LARGE_COUNT = 500;
 const LARGE_BYTES = 1024 * 1024 * 1024; // 1 GiB
+
+const MODEL_LABELS: Record<ModelName, string> = {
+  florence: "caption model (Florence-2)",
+  clip: "scene model (CLIP)",
+  detr: "person model (DETR)",
+};
+
+const ORGANIZATION_LABELS: Record<Organization, string> = {
+  date: "By date (YYYY/MM)",
+  "people-first": "Smart: people first (Solo, Duo, Group, then scene)",
+  "scene-first": "Smart: scene first (Beach/Group, Food, …)",
+};
 
 // randomUUID exists only in secure contexts (https or localhost). A phone on a LAN over http lacks it.
 function newId(): string {
@@ -42,6 +58,8 @@ const BACKEND_LABELS: Record<BackendStatus | "checking", string> = {
 
 export function PhotoDashboard() {
   const [items, setItems] = useState<PhotoItem[]>(DEMO_PHOTOS);
+  const [organization, setOrganizationState] = useState<Organization>("date");
+  const [renames, setRenames] = useState<Record<string, string>>({});
   const [isReading, setIsReading] = useState(false);
   const [isBuilding, setIsBuilding] = useState(false);
   const [zip, setZip] = useState<Zip | null>(null);
@@ -49,7 +67,7 @@ export function PhotoDashboard() {
   const [notice, setNotice] = useState<string | null>(null);
   const [backend, setBackend] = useState<BackendStatus | "checking">("checking");
 
-  // AI descriptions: progress and state for the current run.
+  // AI analysis: state for the current run.
   // Browser-only check. Server render gets null; the client gets the real answer, with no effect needed.
   const aiSupported = useSyncExternalStore(
     () => () => {},
@@ -59,7 +77,7 @@ export function PhotoDashboard() {
   const [aiRunning, setAiRunning] = useState(false);
   const [aiDone, setAiDone] = useState(0);
   const [aiTotal, setAiTotal] = useState(0);
-  const [modelPercent, setModelPercent] = useState<number | null>(null);
+  const [modelProgress, setModelProgress] = useState<{ model: ModelName; percent: number } | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
   const stopRequested = useRef(false);
 
@@ -75,23 +93,42 @@ export function PhotoDashboard() {
     checkBackend().then(setBackend);
   }, []);
 
-
-  const planned = useMemo(() => planPhotos(items), [items]);
-  const groups = useMemo(() => groupByMonth(planned), [planned]);
+  const planned = useMemo(() => planPhotos(items, organization, renames), [items, organization, renames]);
+  const groups = useMemo(
+    () => (organization === "date" ? groupByMonth(planned) : groupByFolder(planned)),
+    [planned, organization],
+  );
+  // Folder segments currently in use, so the user can rename them.
+  const folderNames = useMemo(
+    () => [...new Set(planned.flatMap((photo) => photo.folder.split("/")))],
+    [planned],
+  );
 
   const realItems = items.filter((item) => item.file);
   const totalBytes = realItems.reduce((sum, item) => sum + (item.file?.size ?? 0), 0);
   const isLarge = realItems.length > LARGE_COUNT || totalBytes > LARGE_BYTES;
   const hasInvalidDescription = items.some((item) => describeError(item.description) !== null);
+  const reviewCount = planned.filter((photo) => photo.folder.startsWith("Needs Review")).length;
 
-  // The ZIP is valid only for the exact item list it was built from.
-  const zipIsCurrent = zip !== null && zip.items === items;
+  // The ZIP is valid only for the exact list, organization and renames it was built from.
+  const zipIsCurrent =
+    zip !== null && zip.items === items && zip.organization === organization && zip.renames === renames;
   const canOrganize =
     items.length > 0 && items.every((item) => item.file) && !hasInvalidDescription;
 
-  // Every change to the photo list makes the ZIP stale. Drop its Blob so the memory is freed.
+  // Every change that affects the output makes the ZIP stale. Drop its Blob so the memory is freed.
   function replaceItems(update: (prev: PhotoItem[]) => PhotoItem[]) {
     setItems(update);
+    setZip(null);
+  }
+
+  function setOrganization(next: Organization) {
+    setOrganizationState(next);
+    setZip(null);
+  }
+
+  function setRename(segment: string, name: string) {
+    setRenames((prev) => ({ ...prev, [segment]: name }));
     setZip(null);
   }
 
@@ -145,10 +182,16 @@ export function PhotoDashboard() {
     );
   }
 
-  // Runs the model over photos that have no manual description, in small batches.
-  // The model loads on the first photo and stays loaded (inside the worker) for the rest.
-  async function suggestDescriptions() {
-    const targets = items.filter((item) => item.file && item.descriptionSource !== "manual");
+  // A category picked by hand wins over the AI folder. An empty value goes back to the AI choice.
+  function setFolder(id: string, folder: string | undefined) {
+    replaceItems((prev) => prev.map((item) => (item.id === id ? { ...item, folderOverride: folder } : item)));
+  }
+
+  // Analyzes photos in small batches. Each photo gets an AI folder, tags and a caption.
+  // The description is filled from the caption unless the user typed one.
+  // The models load on the first photo and stay loaded (inside the worker) for the rest.
+  async function analyzeAll() {
+    const targets = items.filter((item) => item.file);
     if (targets.length === 0) return;
 
     stopRequested.current = false;
@@ -156,7 +199,7 @@ export function PhotoDashboard() {
     setAiError(null);
     setAiDone(0);
     setAiTotal(targets.length);
-    setModelPercent(null);
+    setModelProgress(null);
 
     let completed = 0;
     let unreadable = 0;
@@ -166,22 +209,23 @@ export function PhotoDashboard() {
         for (const item of batch) {
           if (stopRequested.current) break;
           try {
-            const caption = await captionPhoto(item.file!, setModelPercent);
-            const description = captionToDescription(caption);
-            if (description === "") {
-              unreadable += 1; // no usable words (for example, a degenerate caption): manual entry
-            } else {
-              // Re-check "manual" at write time: the user may have typed while the model was running.
-              replaceItems((prev) =>
-                prev.map((current) =>
-                  current.id === item.id && current.descriptionSource !== "manual"
-                    ? { ...current, description, descriptionSource: "ai", aiCaption: caption }
-                    : current,
-                ),
-              );
-            }
+            const analysis = await analyzePhoto(item.file!, (model, percent) => setModelProgress({ model, percent }));
+            const suggested = captionToDescription(analysis.caption);
+            // Re-check "manual" at write time: the user may have typed while the models were running.
+            replaceItems((prev) =>
+              prev.map((current) => {
+                if (current.id !== item.id) return current;
+                const useSuggestion = suggested !== "" && current.descriptionSource !== "manual";
+                return {
+                  ...current,
+                  analysis,
+                  aiCaption: analysis.caption,
+                  ...(useSuggestion ? { description: suggested, descriptionSource: "ai" as const } : {}),
+                };
+              }),
+            );
           } catch (cause) {
-            if (cause instanceof CaptionError && cause.fatal) throw cause; // model cannot run: stop everything
+            if (cause instanceof AnalysisError && cause.fatal) throw cause; // models cannot run: stop everything
             unreadable += 1; // this photo only: skip it and continue
           }
           completed += 1;
@@ -191,14 +235,14 @@ export function PhotoDashboard() {
         await new Promise((resolve) => setTimeout(resolve, 0));
       }
       if (unreadable > 0) {
-        setAiError(`${unreadable} photo${unreadable === 1 ? "" : "s"} could not be described. Enter them manually.`);
+        setAiError(`${unreadable} photo${unreadable === 1 ? "" : "s"} could not be analyzed. Enter their categories manually.`);
       }
     } catch (cause) {
       // Model-level failure (missing support, out of memory, crashed worker). Stop the batch.
-      setAiError(cause instanceof Error ? cause.message : "AI descriptions failed. Enter descriptions manually.");
+      setAiError(cause instanceof Error ? cause.message : "AI analysis failed. Enter categories manually.");
     } finally {
       setAiRunning(false);
-      setModelPercent(null);
+      setModelProgress(null);
     }
   }
 
@@ -217,8 +261,8 @@ export function PhotoDashboard() {
     setIsBuilding(true);
     setError(null);
     try {
-      const blob = await buildOrganizedZip(planPhotos(snapshot));
-      setZip({ items: snapshot, blob });
+      const blob = await buildOrganizedZip(planPhotos(snapshot, organization, renames));
+      setZip({ items: snapshot, blob, organization, renames });
     } catch {
       setError("Could not build the ZIP. Remove unreadable files and try again.");
     } finally {
@@ -243,6 +287,8 @@ export function PhotoDashboard() {
       ? "No photos yet."
       : `${items.length} photo${items.length === 1 ? "" : "s"}${realItems.length === 0 ? " (demo data)" : ""}`;
 
+  const smartOn = organization !== "date";
+
   return (
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 p-6">
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -253,6 +299,68 @@ export function PhotoDashboard() {
       </header>
 
       <PhotoDropzone onFiles={addFiles} />
+
+      <section aria-label="AI analysis" className="flex flex-col gap-3 rounded-lg border p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="mr-auto space-y-0.5">
+            <p className="text-sm font-medium">AI analysis (beta)</p>
+            <p className="text-xs text-muted-foreground" aria-live="polite">
+              {aiSupported === false
+                ? "Not available on this device. Organize by date or choose categories manually."
+                : aiRunning
+                  ? modelProgress !== null
+                    ? `Downloading ${MODEL_LABELS[modelProgress.model]}… ${modelProgress.percent}% (first time only, then cached)`
+                    : `Analyzing photos… ${aiDone} of ${aiTotal}`
+                  : "Runs on your device. Photos are not uploaded. Review every category before organizing."}
+            </p>
+          </div>
+          {aiRunning ? (
+            <Button
+              variant="outline"
+              onClick={() => {
+                stopRequested.current = true;
+              }}
+            >
+              Stop
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              onClick={analyzeAll}
+              disabled={!aiSupported || realItems.length === 0}
+            >
+              Analyze photos with AI
+            </Button>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <label htmlFor="organization" className="text-muted-foreground">
+            Organize
+          </label>
+          <select
+            id="organization"
+            value={organization}
+            onChange={(event) => setOrganization(event.target.value as Organization)}
+            className="rounded-md border bg-background px-2 py-1"
+          >
+            {(Object.keys(ORGANIZATION_LABELS) as Organization[]).map((mode) => (
+              <option key={mode} value={mode}>
+                {ORGANIZATION_LABELS[mode]}
+              </option>
+            ))}
+          </select>
+          {smartOn && reviewCount > 0 && (
+            <span className="text-xs text-muted-foreground">
+              {reviewCount} photo{reviewCount === 1 ? "" : "s"} in Needs Review
+            </span>
+          )}
+        </div>
+      </section>
+      {aiError && (
+        <p role="alert" className="text-sm text-destructive">
+          {aiError}
+        </p>
+      )}
 
       <section aria-label="Actions" className="flex flex-wrap items-center gap-2">
         <p className="mr-auto text-sm text-muted-foreground" aria-live="polite">
@@ -270,42 +378,23 @@ export function PhotoDashboard() {
         </Button>
       </section>
 
-      <section aria-label="AI descriptions" className="flex flex-wrap items-center gap-2 rounded-lg border p-3">
-        <div className="mr-auto space-y-0.5">
-          <p className="text-sm font-medium">AI descriptions</p>
-          <p className="text-xs text-muted-foreground" aria-live="polite">
-            {aiSupported === false
-              ? "Not available on this device. Enter descriptions manually."
-              : aiRunning
-                ? modelPercent !== null
-                  ? `Downloading AI model… ${modelPercent}% (first time only, then cached)`
-                  : `Describing photos… ${aiDone} of ${aiTotal}`
-                : "Runs on your device. Photos are not uploaded. Edit any result."}
-          </p>
-        </div>
-        {aiRunning ? (
-          <Button
-            variant="outline"
-            onClick={() => {
-              stopRequested.current = true;
-            }}
-          >
-            Stop
-          </Button>
-        ) : (
-          <Button
-            variant="outline"
-            onClick={suggestDescriptions}
-            disabled={!aiSupported || realItems.length === 0}
-          >
-            Describe photos with AI
-          </Button>
-        )}
-      </section>
-      {aiError && (
-        <p role="alert" className="text-sm text-destructive">
-          {aiError}
-        </p>
+      {smartOn && folderNames.length > 0 && (
+        <section aria-label="Rename folders" className="flex flex-wrap items-center gap-3 text-sm">
+          <span className="text-muted-foreground">Folder names:</span>
+          {folderNames.map((segment) => (
+            <label key={segment} className="flex items-center gap-1">
+              <span className="text-xs text-muted-foreground">{segment}</span>
+              <input
+                aria-label={`Rename folder ${segment}`}
+                value={renames[segment] ?? ""}
+                placeholder={segment}
+                maxLength={40}
+                onChange={(event) => setRename(segment, event.target.value)}
+                className="w-28 rounded-md border bg-background px-2 py-1"
+              />
+            </label>
+          ))}
+        </section>
       )}
 
       {isLarge && (
@@ -321,7 +410,7 @@ export function PhotoDashboard() {
         </p>
       )}
 
-      {planned.length > 0 && <PlanPreview photos={planned} />}
+      {planned.length > 0 && <PlanPreview photos={planned} smart={smartOn} />}
 
       {groups.map((group) => (
         <section key={group.key} aria-labelledby={`group-${group.key}`} className="space-y-3">
@@ -330,7 +419,15 @@ export function PhotoDashboard() {
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {group.photos.map((photo) => (
-              <PhotoCard key={photo.id} photo={photo} onDescriptionChange={setDescription} />
+              <PhotoCard
+                key={photo.id}
+                photo={photo}
+                smart={smartOn}
+                aiFolder={organization === "date" ? undefined : photo.analysis?.primaryByMode[organization]}
+                folderOptions={[...SMART_FOLDERS]}
+                onDescriptionChange={setDescription}
+                onFolderChange={setFolder}
+              />
             ))}
           </div>
         </section>

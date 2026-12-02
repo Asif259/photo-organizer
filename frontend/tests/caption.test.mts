@@ -11,6 +11,7 @@ const cases: [caption: string, expected: string][] = [
   ["A dog runs across a green field.", "dog runs across green"], // capped at 4 words
   ["", ""],
   ["...", ""],
+  ["A large body of water, large waves.", "large body water waves"], // repeated words dropped
   ["unanswerable", ""], // degenerate model output is discarded
   ["A tiger walking through the snow in the woods.", "tiger walking through snow"], // real photo, first 4 non-filler words
   ["Supercalifragilisticexpialidocious-extraordinarily", "supercalifragilisticexpialidocious"], // 40-char limit

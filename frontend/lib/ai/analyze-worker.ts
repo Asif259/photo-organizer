@@ -1,9 +1,9 @@
-// Web Worker: runs the model off the main thread, so the page stays responsive
-// during the download and during each caption.
+// Web Worker: runs the models off the main thread, so the page stays responsive
+// during downloads and during each photo.
 import { RawImage } from "@huggingface/transformers";
 
-import { captionImage, loadCaptioner, type Captioner } from "./caption-model";
-import { friendlyError, type WorkerRequest, type WorkerResponse } from "./caption-protocol";
+import { analyzeImage, loadModels, type Models } from "./analyze-model";
+import { friendlyError, type WorkerRequest, type WorkerResponse } from "./analyze-protocol";
 
 // Typed view of the worker global, without pulling in the whole webworker lib.
 const scope = self as unknown as {
@@ -11,12 +11,12 @@ const scope = self as unknown as {
   onmessage: ((event: MessageEvent<WorkerRequest>) => void) | null;
 };
 
-let loading: Promise<Captioner> | null = null;
+let loading: Promise<Models> | null = null;
 
 // Load once per worker and reuse for every photo. A failed load is cleared so the next request retries.
-function getCaptioner(): Promise<Captioner> {
+function getModels(): Promise<Models> {
   if (!loading) {
-    loading = loadCaptioner((percent) => scope.postMessage({ type: "progress", percent })).catch((error) => {
+    loading = loadModels((model, percent) => scope.postMessage({ type: "progress", model, percent })).catch((error) => {
       loading = null;
       throw error;
     });
@@ -36,19 +36,19 @@ scope.onmessage = async (event) => {
     scope.postMessage({
       type: "error",
       id: request.id,
-      message: "This photo could not be read. Enter its description manually.",
+      message: "This photo could not be read. Enter its category manually.",
       fatal: false,
     });
     return;
   }
 
-  // Step 2: run the model. A failure here affects every photo, so the batch stops.
+  // Step 2: run the models. A failure here affects every photo, so the batch stops.
   try {
-    const captioner = await getCaptioner();
-    const caption = await captionImage(captioner, image);
-    scope.postMessage({ type: "result", id: request.id, caption });
+    const models = await getModels();
+    const analysis = await analyzeImage(models, image);
+    scope.postMessage({ type: "result", id: request.id, analysis });
   } catch (error) {
-    console.error("Caption failed:", error);
+    console.error("Analysis failed:", error);
     scope.postMessage({ type: "error", id: request.id, message: friendlyError(error), fatal: true });
   }
 };

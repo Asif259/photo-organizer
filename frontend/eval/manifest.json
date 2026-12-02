@@ -1,0 +1,804 @@
+[
+  {
+    "id": "005",
+    "file": "eval/images/005.jpg",
+    "title": "File:India - Delhi portrait of a man - 4780.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:India_-_Delhi_portrait_of_a_man_-_4780.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Jorge Royan",
+    "split": "dev",
+    "expected": "Solo",
+    "visible": 1,
+    "prominent": 1,
+    "tags": [
+      "portrait",
+      "face"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "006",
+    "file": "eval/images/006.jpg",
+    "title": "File:US Navy 110729-N-KB666-092 Master Seaman John Penney, left, onducts pre-dive checks with Ordinary Seaman Kemar Smith, sitting left, Petty Officer D.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:US_Navy_110729-N-KB666-092_Master_Seaman_John_Penney,_left,_onducts_pre-dive_checks_with_Ordinary_Seaman_Kemar_Smith,_sitting_left,_Petty_Officer_D.jpg",
+    "license": "Public domain",
+    "artist": "U.S. Navy photo by Mass Communication Specialist 2nd Class Gregory N. Juday",
+    "split": "tune",
+    "expected": "Group",
+    "visible": 4,
+    "prominent": 3,
+    "tags": [
+      "outdoors",
+      "dive team"
+    ],
+    "ambiguous": true
+  },
+  {
+    "id": "007",
+    "file": "eval/images/007.jpg",
+    "title": "File:Two females riding Kymco scooter in Marrakech (4593194590).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Two_females_riding_Kymco_scooter_in_Marrakech_(4593194590).jpg",
+    "license": "CC BY 2.0",
+    "artist": "Feliciano Guimarães from Guimarães, Portugal",
+    "split": "dev",
+    "expected": "Duo",
+    "visible": 2,
+    "prominent": 2,
+    "tags": [
+      "scooter",
+      "street"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "010",
+    "file": "eval/images/010.jpg",
+    "title": "File:Two daughters at a restaurant with their father on Father's Day, 2019.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Two_daughters_at_a_restaurant_with_their_father_on_Father%27s_Day,_2019.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Annieekk",
+    "split": "test",
+    "expected": "Group",
+    "visible": 3,
+    "prominent": 3,
+    "tags": [
+      "restaurant",
+      "indoor"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "011",
+    "file": "eval/images/011.jpg",
+    "title": "File:DZ6 0674 Two friends smile and pose together on bar stools under colorful lights enjoying a lively night out.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:DZ6_0674_Two_friends_smile_and_pose_together_on_bar_stools_under_colorful_lights_enjoying_a_lively_night_out.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "PattayaPatrol",
+    "split": "dev",
+    "expected": "Duo",
+    "visible": 2,
+    "prominent": 2,
+    "tags": [
+      "bar",
+      "indoor",
+      "night"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "012",
+    "file": "eval/images/012.jpg",
+    "title": "File:Russian Imperial Family 1913.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Russian_Imperial_Family_1913.jpg",
+    "license": "Public domain",
+    "artist": "Boasson and Eggler St. Petersburg Nevsky 24.",
+    "split": "tune",
+    "expected": "Group",
+    "visible": 6,
+    "prominent": 6,
+    "tags": [
+      "family",
+      "historical photo"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "013",
+    "file": "eval/images/013.jpg",
+    "title": "File:Potsdam Conference group portrait, July 1945.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Potsdam_Conference_group_portrait,_July_1945.jpg",
+    "license": "Public domain",
+    "artist": "not listed",
+    "split": "dev",
+    "expected": "Group",
+    "visible": 5,
+    "prominent": 5,
+    "tags": [
+      "historical photo",
+      "conference"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "014",
+    "file": "eval/images/014.jpg",
+    "title": "File:Portrait of ASTP crews - restoration.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Portrait_of_ASTP_crews_-_restoration.jpg",
+    "license": "Public domain",
+    "artist": "Adam Cuerden",
+    "split": "test",
+    "expected": "Group",
+    "visible": 5,
+    "prominent": 5,
+    "tags": [
+      "crew",
+      "space"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "015",
+    "file": "eval/images/015.jpg",
+    "title": "File:Photographer taking a group photograph of smiling students in front of the Tokyo station, Marunouchi, Japan.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Photographer_taking_a_group_photograph_of_smiling_students_in_front_of_the_Tokyo_station,_Marunouchi,_Japan.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Basile Morin",
+    "split": "dev",
+    "expected": "Group",
+    "visible": null,
+    "prominent": null,
+    "tags": [
+      "students",
+      "crowd"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "016",
+    "file": "eval/images/016.jpg",
+    "title": "File:Indian Farmers' Protest by Ravan Khosa 37 (ed RE1).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Indian_Farmers%27_Protest_by_Ravan_Khosa_37_(ed_RE1).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Original:  Ravan Khosa\nDerivative work:  Aristeas",
+    "split": "tune",
+    "expected": "Group",
+    "visible": 3,
+    "prominent": 3,
+    "tags": [
+      "outdoors",
+      "elderly"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "017",
+    "file": "eval/images/017.jpg",
+    "title": "File:Tribu Lopit, Imehejek, Sudán del Sur, 2024-01-22, DD 32.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Tribu_Lopit,_Imehejek,_Sud%C3%A1n_del_Sur,_2024-01-22,_DD_32.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Diego Delso",
+    "split": "dev",
+    "expected": "Group",
+    "visible": null,
+    "prominent": null,
+    "tags": [
+      "dancers",
+      "outdoors"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "018",
+    "file": "eval/images/018.jpg",
+    "title": "File:Patterns in the sand, Bigbury on Sea Beach - geograph.org.uk - 971778.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Patterns_in_the_sand,_Bigbury_on_Sea_Beach_-_geograph.org.uk_-_971778.jpg",
+    "license": "CC BY-SA 2.0",
+    "artist": "Tom Jolliffe",
+    "split": "test",
+    "expected": "Beach",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "sand",
+      "sea"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "019",
+    "file": "eval/images/019.jpg",
+    "title": "File:Wells-next-the-Sea, beach huts and blowing sand - geograph.org.uk - 1605398.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Wells-next-the-Sea,_beach_huts_and_blowing_sand_-_geograph.org.uk_-_1605398.jpg",
+    "license": "CC BY-SA 2.0",
+    "artist": "Chris Downer",
+    "split": "dev",
+    "expected": "Beach",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "sand",
+      "beach huts"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "020",
+    "file": "eval/images/020.jpg",
+    "title": "File:Wells-next-the-Sea, windblown sand on the beach - geograph.org.uk - 1605425.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Wells-next-the-Sea,_windblown_sand_on_the_beach_-_geograph.org.uk_-_1605425.jpg",
+    "license": "CC BY-SA 2.0",
+    "artist": "Chris Downer",
+    "split": "tune",
+    "expected": "Beach",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "sand",
+      "wind"
+    ],
+    "ambiguous": true
+  },
+  {
+    "id": "021",
+    "file": "eval/images/021.jpg",
+    "title": "File:Rügen, Beach at Sellin -- 2009 -- 1173.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:R%C3%BCgen,_Beach_at_Sellin_--_2009_--_1173.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Dietmar Rabich",
+    "split": "dev",
+    "expected": "Beach",
+    "visible": 1,
+    "prominent": 0,
+    "tags": [
+      "beach chairs",
+      "distant pedestrian"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "022",
+    "file": "eval/images/022.jpg",
+    "title": "File:Santorin (GR), Exomytis, Vlychada Beach -- 2017 -- 2999 (bw).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Santorin_(GR),_Exomytis,_Vlychada_Beach_--_2017_--_2999_(bw).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Dietmar Rabich",
+    "split": "test",
+    "expected": "Nature",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "rocks",
+      "sea"
+    ],
+    "ambiguous": true
+  },
+  {
+    "id": "023",
+    "file": "eval/images/023.jpg",
+    "title": "File:Landscape Arnisee-region.JPG",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Landscape_Arnisee-region.JPG",
+    "license": "CC BY-SA 2.5",
+    "artist": "Simon Koopmann",
+    "split": "dev",
+    "expected": "Mountains",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "village",
+      "alps"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "025",
+    "file": "eval/images/025.jpg",
+    "title": "File:Mountain Peak, Alaska (1999).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Mountain_Peak,_Alaska_(1999).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Godot13",
+    "split": "tune",
+    "expected": "Mountains",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "snow",
+      "peak"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "027",
+    "file": "eval/images/027.jpg",
+    "title": "File:Blue Mountains National Park (AU), Three Sisters -- 2019 -- 1987-9.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Blue_Mountains_National_Park_(AU),_Three_Sisters_--_2019_--_1987-9.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Dietmar Rabich",
+    "split": "dev",
+    "expected": "Mountains",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "cliffs",
+      "forest",
+      "aerial"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "028",
+    "file": "eval/images/028.jpg",
+    "title": "File:Open refrigerator with food at night.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Open_refrigerator_with_food_at_night.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "W.carter",
+    "split": "test",
+    "expected": "Food",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "fridge",
+      "food"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "029",
+    "file": "eval/images/029.jpg",
+    "title": "File:New Orleans Food - plate of Gumbo with Rice.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:New_Orleans_Food_-_plate_of_Gumbo_with_Rice.jpg",
+    "license": "CC BY-SA 2.0",
+    "artist": "Coastal Elite from Halifax, Canada",
+    "split": "dev",
+    "expected": "Food",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "gumbo",
+      "rice"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "030",
+    "file": "eval/images/030.jpg",
+    "title": "File:Indian Marriage Food Plate-2.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Indian_Marriage_Food_Plate-2.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Sangram Keshari Senapati",
+    "split": "tune",
+    "expected": "Food",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "plate",
+      "indian"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "031",
+    "file": "eval/images/031.jpg",
+    "title": "File:Piece of chocolate cake on a white plate decorated with chocolate sauce.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Piece_of_chocolate_cake_on_a_white_plate_decorated_with_chocolate_sauce.jpg",
+    "license": "CC0",
+    "artist": "Daria YakovlevaMinor edits made by Subsidiary account",
+    "split": "dev",
+    "expected": "Food",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "cake",
+      "dessert"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "032",
+    "file": "eval/images/032.jpg",
+    "title": "File:A heap of shrimp shells on a plate in Tuntorp 1.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:A_heap_of_shrimp_shells_on_a_plate_in_Tuntorp_1.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "W.carter",
+    "split": "test",
+    "expected": "Food",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "shrimp",
+      "plate"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "033",
+    "file": "eval/images/033.jpg",
+    "title": "File:Kissing Prairie dog edit 3.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Kissing_Prairie_dog_edit_3.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Brocken Inaglory (Photograph edited by Vassil)",
+    "split": "dev",
+    "expected": "Animals",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "prairie dog"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "034",
+    "file": "eval/images/034.jpg",
+    "title": "File:Sun dog with reflection over Brofjorden.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Sun_dog_with_reflection_over_Brofjorden.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "W.carter",
+    "split": "tune",
+    "expected": "Nature",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "sunset",
+      "water",
+      "boats"
+    ],
+    "ambiguous": true
+  },
+  {
+    "id": "036",
+    "file": "eval/images/036.jpg",
+    "title": "File:Prairie dog Theodore Roosevelt NP ND1.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Prairie_dog_Theodore_Roosevelt_NP_ND1.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Acroterion",
+    "split": "dev",
+    "expected": "Animals",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "prairie dog"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "037",
+    "file": "eval/images/037.jpg",
+    "title": "File:Dhole(Asiatic wild dog).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Dhole(Asiatic_wild_dog).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Davidvraju",
+    "split": "test",
+    "expected": "Animals",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "dhole",
+      "wild dog"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "038",
+    "file": "eval/images/038.jpg",
+    "title": "File:Liver yellow dog in the water looking at viewer at golden hour in Don Det Laos.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Liver_yellow_dog_in_the_water_looking_at_viewer_at_golden_hour_in_Don_Det_Laos.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Basile Morin",
+    "split": "dev",
+    "expected": "Animals",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "dog",
+      "water"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "039",
+    "file": "eval/images/039.jpg",
+    "title": "File:Aerial photo of WTC groundzero.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Aerial_photo_of_WTC_groundzero.jpg",
+    "license": "Public domain",
+    "artist": "NOAA",
+    "split": "tune",
+    "expected": "Urban",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "aerial",
+      "city"
+    ],
+    "ambiguous": true
+  },
+  {
+    "id": "040",
+    "file": "eval/images/040.jpg",
+    "title": "File:City-road-street-buildings (23698698644).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:City-road-street-buildings_(23698698644).jpg",
+    "license": "CC0",
+    "artist": "www.Pixel.la Free Stock Photos",
+    "split": "dev",
+    "expected": "Urban",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "street",
+      "buildings"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "041",
+    "file": "eval/images/041.jpg",
+    "title": "File:Québec city at night, view from Lévis city.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Qu%C3%A9bec_city_at_night,_view_from_L%C3%A9vis_city.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Wilfredor",
+    "split": "test",
+    "expected": "Urban",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "castle",
+      "night",
+      "city"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "042",
+    "file": "eval/images/042.jpg",
+    "title": "File:Château Frontenac city at night.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Ch%C3%A2teau_Frontenac_city_at_night.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Wilfredor",
+    "split": "dev",
+    "expected": "Urban",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "castle",
+      "cityscape"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "043",
+    "file": "eval/images/043.jpg",
+    "title": "File:Price Building illuminated at night in Quebec City.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Price_Building_illuminated_at_night_in_Quebec_City.jpg",
+    "license": "CC0",
+    "artist": "Wilfredor",
+    "split": "tune",
+    "expected": "Urban",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "tower",
+      "night"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "044",
+    "file": "eval/images/044.jpg",
+    "title": "File:Rose Pink Decorations (4182281673).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Rose_Pink_Decorations_(4182281673).jpg",
+    "license": "CC BY 2.0",
+    "artist": "THOR",
+    "split": "dev",
+    "expected": "Decorations",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "ribbon",
+      "petals"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "045",
+    "file": "eval/images/045.jpg",
+    "title": "File:Fancy dress Christmas party, n.d. - by Sam Hood (3081697760).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Fancy_dress_Christmas_party,_n.d._-_by_Sam_Hood_(3081697760).jpg",
+    "license": "Public domain",
+    "artist": "Photographed by Sam Hood",
+    "split": "test",
+    "expected": "Group",
+    "visible": null,
+    "prominent": null,
+    "tags": [
+      "children",
+      "costume",
+      "party"
+    ],
+    "ambiguous": true
+  },
+  {
+    "id": "046",
+    "file": "eval/images/046.jpg",
+    "title": "File:City of London Cemetery and Crematorium - temporary grave decorations 05.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:City_of_London_Cemetery_and_Crematorium_-_temporary_grave_decorations_05.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Acabashi",
+    "split": "dev",
+    "expected": "Decorations",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "grave",
+      "flowers"
+    ],
+    "ambiguous": true
+  },
+  {
+    "id": "047",
+    "file": "eval/images/047.jpg",
+    "title": "File:Christmas Decorations (24131595275).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Christmas_Decorations_(24131595275).jpg",
+    "license": "CC BY 2.0",
+    "artist": "Tony Hisgett from Birmingham, UK",
+    "split": "tune",
+    "expected": "Decorations",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "christmas",
+      "ornaments",
+      "street"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "048",
+    "file": "eval/images/048.jpg",
+    "title": "File:Decorations for glamour birthday party.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Decorations_for_glamour_birthday_party.jpg",
+    "license": "CC BY 2.0",
+    "artist": "Nenad Stojkovic",
+    "split": "dev",
+    "expected": "Decorations",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "table",
+      "lights",
+      "candles"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "049",
+    "file": "eval/images/049.jpg",
+    "title": "File:Scanned Documents 057.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Scanned_Documents_057.jpg",
+    "license": "Public domain",
+    "artist": "AAHAP",
+    "split": "test",
+    "expected": "Documents",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "printed page",
+      "text"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "050",
+    "file": "eval/images/050.jpg",
+    "title": "File:Avrim Blum 1973 (re-scanned, portioned).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Avrim_Blum_1973_(re-scanned,_portioned).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "George Bergman",
+    "split": "dev",
+    "expected": "Solo",
+    "visible": 1,
+    "prominent": 1,
+    "tags": [
+      "child",
+      "close-up"
+    ],
+    "ambiguous": true
+  },
+  {
+    "id": "051",
+    "file": "eval/images/051.jpg",
+    "title": "File:Ray Kunze circa 1989 (re-scanned; portion B, headshot).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Ray_Kunze_circa_1989_(re-scanned;_portion_B,_headshot).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "George Bergman",
+    "split": "tune",
+    "expected": "Solo",
+    "visible": 1,
+    "prominent": 1,
+    "tags": [
+      "portrait",
+      "man"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "052",
+    "file": "eval/images/052.jpg",
+    "title": "File:DTM car mercedes2006 Haekkinen racing.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:DTM_car_mercedes2006_Haekkinen_racing.jpg",
+    "license": "CC BY-SA 2.5",
+    "artist": "user:AngMoKio",
+    "split": "dev",
+    "expected": "Others",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "race car"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "053",
+    "file": "eval/images/053.jpg",
+    "title": "File:Porsche race car Verschuur amk.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Porsche_race_car_Verschuur_amk.jpg",
+    "license": "CC BY-SA 2.5",
+    "artist": "user:AngMoKio",
+    "split": "test",
+    "expected": "Others",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "race car"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "054",
+    "file": "eval/images/054.jpg",
+    "title": "File:Upholstering the seats of your own car, Margarita Island, Venezuela.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Upholstering_the_seats_of_your_own_car,_Margarita_Island,_Venezuela.jpg",
+    "license": "CC0",
+    "artist": "Wilfredor",
+    "split": "dev",
+    "expected": "Solo",
+    "visible": 1,
+    "prominent": 1,
+    "tags": [
+      "workshop",
+      "sewing"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "055",
+    "file": "eval/images/055.jpg",
+    "title": "File:Pekin-car MET DP112671.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Pekin-car_MET_DP112671.jpg",
+    "license": "CC0",
+    "artist": "\nCreator:William Thomas Saunders",
+    "split": "tune",
+    "expected": "Others",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "horse cart",
+      "old photo"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "056",
+    "file": "eval/images/056.jpg",
+    "title": "File:Strip photo of San Francisco Cable Car 10.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Strip_photo_of_San_Francisco_Cable_Car_10.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Dllu",
+    "split": "dev",
+    "expected": "Group",
+    "visible": null,
+    "prominent": null,
+    "tags": [
+      "tram",
+      "passengers"
+    ],
+    "ambiguous": true
+  }
+]

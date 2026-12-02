@@ -10,10 +10,14 @@ import { describeError, formatDate, type PlannedPhoto } from "@/lib/photos";
 
 type Props = {
   photo: PlannedPhoto;
+  smart: boolean; // smart organization on: show AI details and the category control
+  aiFolder: string | undefined; // the AI folder for the active organization mode
+  folderOptions: string[];
   onDescriptionChange: (id: string, description: string) => void;
+  onFolderChange: (id: string, folder: string | undefined) => void;
 };
 
-export function PhotoCard({ photo, onDescriptionChange }: Props) {
+export function PhotoCard({ photo, smart, aiFolder, folderOptions, onDescriptionChange, onFolderChange }: Props) {
   const isExif = photo.dateSource === "exif";
   const [previewBroken, setPreviewBroken] = useState(false);
   const error = describeError(photo.description);
@@ -58,6 +62,39 @@ export function PhotoCard({ photo, onDescriptionChange }: Props) {
           <span>{formatDate(photo.takenAt)}</span>
         </div>
         {photo.camera && <p className="text-xs text-muted-foreground">{photo.camera}</p>}
+
+        {smart && photo.analysis && (
+          <div className="space-y-1 text-xs">
+            <p className="text-muted-foreground">
+              People detected: {photo.analysis.prominentPeople}
+              {photo.analysis.needsReview && <span className="ml-2 font-medium text-destructive">Needs review</span>}
+            </p>
+            {photo.analysis.tags.length > 0 && (
+              <p className="text-muted-foreground">Tags: {photo.analysis.tags.join(", ")}</p>
+            )}
+          </div>
+        )}
+
+        {smart && (
+          <div className="space-y-1">
+            <Label htmlFor={`folder-${photo.id}`} className="text-xs">
+              Category{photo.folderOverride === undefined && aiFolder ? ` (AI: ${aiFolder})` : ""}
+            </Label>
+            <select
+              id={`folder-${photo.id}`}
+              value={photo.folderOverride ?? ""}
+              onChange={(event) => onFolderChange(photo.id, event.target.value || undefined)}
+              className="w-full rounded-md border bg-background px-2 py-1 text-sm"
+            >
+              <option value="">Use AI choice</option>
+              {folderOptions.map((folder) => (
+                <option key={folder} value={folder}>
+                  {folder}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <Label htmlFor={`description-${photo.id}`} className="text-xs">
           Description

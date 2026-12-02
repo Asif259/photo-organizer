@@ -13,6 +13,11 @@ The web app does the whole job in your browser: it reads capture dates, previews
   - A preview table of every change before anything is built.
   - Monthly grouping. Duplicate drops are skipped.
   - Download a ZIP of `YYYY/MM/<proposed name>`. Originals are read, never changed.
+- **AI analysis (beta, optional, runs in the browser)**
+  - Suggests a short description from an image caption (Florence-2), a folder from scene scores (CLIP), and Solo / Duo / Group from person detection (DETR). Nothing is uploaded: the models run on your device in a Web Worker.
+  - Organize by date, people first (Solo, Duo, Group, then scene), or scene first (e.g. `Beach/Group`). One folder per photo; other labels are kept as tags. Folders with no photos are never created.
+  - Uncertain photos go to Needs Review. You can change any photo's category and description, and rename folders, before building the ZIP.
+  - Manual categories and descriptions work without AI.
 - **Local tool (Python)**
   - `organize_cli.py` is a dry run by default. `--apply` copies; nothing is moved or renamed.
   - Never overwrites a file. Every copy is checksum-verified.
@@ -171,13 +176,14 @@ The browser flow was also checked end to end on a production build (`npm run bui
 3. Leave `NEXT_PUBLIC_API_URL` empty for a frontend-only deploy. Click **Deploy**.
 4. Open the deployment URL and run a test with a few photos.
 
-**Backend on Vercel (optional, evaluated, not deployed).** Vercel's Python runtime supports FastAPI (entrypoint `app` in `main.py`, dependencies from `requirements.txt`, Python 3.13 pinned by `.python-version`). Limits on the free plan: function duration 300 seconds, 2 GB memory, 500 MB bundle. Known constraints for this app:
+**Backend on Vercel (optional).** Deployed as a second Vercel project with **Root Directory** `backend`; `/health` is verified. Vercel's Python runtime supports FastAPI (entrypoint `app` in `main.py`, dependencies from `requirements.txt`, Python 3.13 pinned by `.python-version`). Limits on the free plan: function duration 300 seconds, 2 GB memory, 500 MB bundle. Known constraints for this app:
 
 - `sample_photos/` is git-ignored, so it is not deployed. `/api/photos` and `/api/plan` would return 500 unless `SAMPLE_DIR` points at bundled data. Only `/health` is useful as deployed.
 - Serverless cold starts add latency. The frontend treats a slow response as "unreachable" after 3 seconds and keeps working.
-- Pillow's installation on the Vercel runtime has not been verified here. Test with a preview deployment before relying on it.
+- The deployed app imports and serves `/health` (Pillow included). `/api/photos` and `/api/plan` still need sample data and return 500 without it.
+- Vercel Deployment Protection, if enabled on the frontend project, shows a login page to anyone outside your Vercel team. Turn it off for Production if the app should be public.
 
-If you want the backend deployed later, create a second Vercel project with **Root Directory** `backend`, set `CORS_ORIGINS` to the frontend URL, then set the frontend's `NEXT_PUBLIC_API_URL` to the backend URL and redeploy the frontend (the variable is built in).
+To connect them: set `CORS_ORIGINS` on the backend project to the frontend URL, set the frontend's `NEXT_PUBLIC_API_URL` to the backend URL, and redeploy the frontend (the variable is built in). The backend is never needed for photos, AI, or the ZIP.
 
 ## Limitations
 
@@ -190,6 +196,10 @@ If you want the backend deployed later, create a second Vercel project with **Ro
 - **No authentication on the API.** It is safe to expose only with the sample folder. Do not point `SAMPLE_DIR` at real photos on a public server.
 - **Secure-context requirement.** `crypto.randomUUID` is unavailable on plain-HTTP origins other than localhost. The app falls back to a different ID generator, so it still works on a phone over LAN HTTP.
 - **Browser support for folder picking** depends on `webkitdirectory` support.
+- **AI categories are a beta and often wrong.** On 54 held-out photos (one annotator, small sample) the folder was right 68.5% of the time (95% interval 55–79%): people photos 17 of 20, scene photos 20 of 34. Sand dunes, sunsets, old or black-and-white photos, and crowds are weak spots. Always review categories before building the ZIP. Details and method: `frontend/eval/RESULTS.md`.
+- **AI model download.** The first analysis downloads about 512 MB of model files (measured: Florence-2 321 MB, CLIP 149 MB, DETR 42 MB) from huggingface.co, then the browser caches them. It needs a device with enough memory; if the models cannot run, the app says so and manual categories still work. Per-photo time in the browser has not been measured.
+- **AI captions can be wrong** (for example, a street scene described as a cartoon). They only suggest the filename text, and you can edit it.
+- **AI is browser-only.** The Python CLI does not analyze image content.
 
 ## Security notes
 
@@ -197,6 +207,7 @@ If you want the backend deployed later, create a second Vercel project with **Ro
 - ZIP entry names come from generated names, not from the original filenames, so a crafted filename cannot write outside its folder.
 - Filenames and descriptions are rendered as text by React, not as HTML.
 - CORS allows only the configured origins.
+- AI analysis never sends photos anywhere. The only network requests it makes are downloads of public model files from huggingface.co.
 - Errors do not echo server paths.
 
 ## Learning notes

@@ -16,7 +16,8 @@ export function captionToDescription(caption: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9\s]+/g, " ") // punctuation and symbols become spaces
     .split(/\s+/)
-    .filter((word) => word.length > 0 && !FILLER.has(word));
+    .filter((word) => word.length > 0 && !FILLER.has(word))
+    .filter((word, index, all) => all.indexOf(word) === index); // "large body of water large" -> "large body water"
 
   if (words.length === 1 && DEGENERATE.has(words[0])) return "";
   words.splice(MAX_WORDS);

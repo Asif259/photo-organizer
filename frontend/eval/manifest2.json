@@ -1,0 +1,530 @@
+[
+  {
+    "id": "n00",
+    "file": "eval/images/n00.jpg",
+    "title": "File:Gull portrait ca usa.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Gull_portrait_ca_usa.jpg",
+    "license": "CC BY 2.5",
+    "artist": "Dschwen",
+    "split": "dev2",
+    "expected": "Animals",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "gull",
+      "bird close-up"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n01",
+    "file": "eval/images/n01.jpg",
+    "title": "File:Elderly Gambian woman face portrait.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Elderly_Gambian_woman_face_portrait.jpg",
+    "license": "CC BY-SA 2.0",
+    "artist": "\nFerdinand Reus",
+    "split": "test2",
+    "expected": "Solo",
+    "visible": 1,
+    "prominent": 1,
+    "tags": [
+      "face close-up",
+      "portrait"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n02",
+    "file": "eval/images/n02.jpg",
+    "title": "File:Robinhunicke at thatgamecompany photoshoot, August 2009.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Robinhunicke_at_thatgamecompany_photoshoot,_August_2009.jpg",
+    "license": "CC BY-SA 2.0",
+    "artist": "Charlie Chu",
+    "split": "dev2",
+    "expected": "Solo",
+    "visible": 1,
+    "prominent": 1,
+    "tags": [
+      "face close-up",
+      "portrait"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n03",
+    "file": "eval/images/n03.jpg",
+    "title": "File:Close up portrait of a sheep's face (AM 77501-1).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Close_up_portrait_of_a_sheep%27s_face_(AM_77501-1).jpg",
+    "license": "CC BY 4.0",
+    "artist": "\nCollins, Tudor Washington, 1898-1970, photographer",
+    "split": "test2",
+    "expected": "Animals",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "sheep",
+      "animal face"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n05",
+    "file": "eval/images/n05.jpg",
+    "title": "File:Close up portrait of a sheep's face (AM 77502-1).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Close_up_portrait_of_a_sheep%27s_face_(AM_77502-1).jpg",
+    "license": "CC BY 4.0",
+    "artist": "\nCollins, Tudor Washington, 1898-1970, photographer",
+    "split": "dev2",
+    "expected": "Animals",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "sheep",
+      "animal face"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n10",
+    "file": "eval/images/n10.jpg",
+    "title": "File:The Elmira Maple Syrup Festival crowd (13653249284).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:The_Elmira_Maple_Syrup_Festival_crowd_(13653249284).jpg",
+    "license": "CC BY 2.0",
+    "artist": "Laurel L. Russwurm from Canada",
+    "split": "test2",
+    "expected": "Group",
+    "visible": null,
+    "prominent": null,
+    "tags": [
+      "festival",
+      "crowd"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n11",
+    "file": "eval/images/n11.jpg",
+    "title": "File:A Taoist priest in crowd at the Yuanjiao Festival of Nanliao Fumei Temple.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:A_Taoist_priest_in_crowd_at_the_Yuanjiao_Festival_of_Nanliao_Fumei_Temple.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Tbatb",
+    "split": "dev2",
+    "expected": "Group",
+    "visible": null,
+    "prominent": null,
+    "tags": [
+      "festival",
+      "crowd",
+      "costume"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n12",
+    "file": "eval/images/n12.jpg",
+    "title": "File:Festival crowd at the Tron - geograph.org.uk - 2568356.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Festival_crowd_at_the_Tron_-_geograph.org.uk_-_2568356.jpg",
+    "license": "CC BY-SA 2.0",
+    "artist": "kim traynor ",
+    "split": "test2",
+    "expected": "Urban",
+    "visible": null,
+    "prominent": 0,
+    "tags": [
+      "church",
+      "crowd far"
+    ],
+    "ambiguous": true
+  },
+  {
+    "id": "n13",
+    "file": "eval/images/n13.jpg",
+    "title": "File:Crowd at The New Crown - Whittlesea Straw Bear Festival 2014 - geograph.org.uk - 3811725.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Crowd_at_The_New_Crown_-_Whittlesea_Straw_Bear_Festival_2014_-_geograph.org.uk_-_3811725.jpg",
+    "license": "CC BY-SA 2.0",
+    "artist": "Richard Humphrey ",
+    "split": "dev2",
+    "expected": "Group",
+    "visible": null,
+    "prominent": null,
+    "tags": [
+      "costumed dancers",
+      "street"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n14",
+    "file": "eval/images/n14.jpg",
+    "title": "File:Crowd at The Boat Inn - Whittlesea Straw Bear Festival 2014 - geograph.org.uk - 3813434.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Crowd_at_The_Boat_Inn_-_Whittlesea_Straw_Bear_Festival_2014_-_geograph.org.uk_-_3813434.jpg",
+    "license": "CC BY-SA 2.0",
+    "artist": "Richard Humphrey ",
+    "split": "test2",
+    "expected": "Urban",
+    "visible": null,
+    "prominent": null,
+    "tags": [
+      "pub",
+      "crowd"
+    ],
+    "ambiguous": true
+  },
+  {
+    "id": "n15",
+    "file": "eval/images/n15.jpg",
+    "title": "File:Festival crowd - geograph.org.uk - 4160991.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Festival_crowd_-_geograph.org.uk_-_4160991.jpg",
+    "license": "CC BY-SA 2.0",
+    "artist": "John Winder ",
+    "split": "dev2",
+    "expected": "Group",
+    "visible": null,
+    "prominent": null,
+    "tags": [
+      "audience",
+      "lawn",
+      "festival"
+    ],
+    "ambiguous": true
+  },
+  {
+    "id": "n16",
+    "file": "eval/images/n16.jpg",
+    "title": "File:Tourists playing beach volley in Club Med.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Tourists_playing_beach_volley_in_Club_Med.jpg",
+    "license": "CC BY-SA 2.0",
+    "artist": "Ed Yourdon",
+    "split": "test2",
+    "expected": "Duo",
+    "visible": 4,
+    "prominent": 2,
+    "tags": [
+      "beach volleyball",
+      "beach"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n17",
+    "file": "eval/images/n17.jpg",
+    "title": "File:Pebble beach near Benllech (Spot the tourists) - geograph.org.uk - 288437.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Pebble_beach_near_Benllech_(Spot_the_tourists)_-_geograph.org.uk_-_288437.jpg",
+    "license": "CC BY-SA 2.0",
+    "artist": "C Palmer",
+    "split": "dev2",
+    "expected": "Beach",
+    "visible": null,
+    "prominent": 0,
+    "tags": [
+      "pebbles",
+      "coast"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n18",
+    "file": "eval/images/n18.jpg",
+    "title": "File:Tourists on beach at Prado.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Tourists_on_beach_at_Prado.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Jonathan Wilkins",
+    "split": "test2",
+    "expected": "Beach",
+    "visible": 2,
+    "prominent": 0,
+    "tags": [
+      "palm",
+      "distant pedestrians"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n19",
+    "file": "eval/images/n19.jpg",
+    "title": "File:Tourists at beach of Makadi Bay, Egypt.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Tourists_at_beach_of_Makadi_Bay,_Egypt.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Figure",
+    "split": "dev2",
+    "expected": "Group",
+    "visible": null,
+    "prominent": null,
+    "tags": [
+      "beach",
+      "sunbathers"
+    ],
+    "ambiguous": true
+  },
+  {
+    "id": "n20",
+    "file": "eval/images/n20.jpg",
+    "title": "File:Tourists on the sandy beach of Kenozer i.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Tourists_on_the_sandy_beach_of_Kenozer_i.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Vitold Muratov",
+    "split": "test2",
+    "expected": "Solo",
+    "visible": 1,
+    "prominent": 1,
+    "tags": [
+      "dunes",
+      "beach"
+    ],
+    "ambiguous": true
+  },
+  {
+    "id": "n21",
+    "file": "eval/images/n21.jpg",
+    "title": "File:Hermosa beach summer day.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Hermosa_beach_summer_day.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "The original uploader was Estrategy at English Wikipedia.",
+    "split": "dev2",
+    "expected": "Beach",
+    "visible": null,
+    "prominent": 0,
+    "tags": [
+      "pier",
+      "distant people"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n22",
+    "file": "eval/images/n22.jpg",
+    "title": "File:NorthBeach WillingaPoint Bawley.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:NorthBeach_WillingaPoint_Bawley.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Toby Hudson",
+    "split": "test2",
+    "expected": "Beach",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "panorama",
+      "coast"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n24",
+    "file": "eval/images/n24.jpg",
+    "title": "File:Devils Peak, Cape Town (P1050211).jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Devils_Peak,_Cape_Town_(P1050211).jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Matti Blume",
+    "split": "dev2",
+    "expected": "Mountains",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "peak",
+      "hillside"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n25",
+    "file": "eval/images/n25.jpg",
+    "title": "File:Mute swan (Cygnus olor) looking for food in waves, Windermere, England.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Mute_swan_(Cygnus_olor)_looking_for_food_in_waves,_Windermere,_England.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Michal Klajban",
+    "split": "test2",
+    "expected": "Animals",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "swan",
+      "water"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n26",
+    "file": "eval/images/n26.jpg",
+    "title": "File:(street food) Arepas Venezolanas. Street food in Quito.Ecuador, six on the ready.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:(street_food)_Arepas_Venezolanas._Street_food_in_Quito.Ecuador,_six_on_the_ready.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "David Adam Kess",
+    "split": "dev2",
+    "expected": "Food",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "bread",
+      "griddle"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n27",
+    "file": "eval/images/n27.jpg",
+    "title": "File:Desert elephant (Loxodonta africana) spraying sand.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Desert_elephant_(Loxodonta_africana)_spraying_sand.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Charles J. Sharp",
+    "split": "test2",
+    "expected": "Animals",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "elephant"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n28",
+    "file": "eval/images/n28.jpg",
+    "title": "File:Elefantes africanos de sabana (Loxodonta africana), Elephant Sands, Botsuana, 2018-07-28, DD 114-117 PAN.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Elefantes_africanos_de_sabana_(Loxodonta_africana),_Elephant_Sands,_Botsuana,_2018-07-28,_DD_114-117_PAN.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Diego Delso",
+    "split": "dev2",
+    "expected": "Animals",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "elephants",
+      "waterhole"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n29",
+    "file": "eval/images/n29.jpg",
+    "title": "File:Klonglan waterfall 03.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Klonglan_waterfall_03.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Khunkay",
+    "split": "test2",
+    "expected": "Nature",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "waterfall",
+      "autumn"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n30",
+    "file": "eval/images/n30.jpg",
+    "title": "File:Phu Sang Waterfall 01.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Phu_Sang_Waterfall_01.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Khunkay",
+    "split": "dev2",
+    "expected": "Nature",
+    "visible": 1,
+    "prominent": null,
+    "tags": [
+      "waterfall",
+      "person"
+    ],
+    "ambiguous": true
+  },
+  {
+    "id": "n31",
+    "file": "eval/images/n31.jpg",
+    "title": "File:New York City at night HDR.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:New_York_City_at_night_HDR.jpg",
+    "license": "CC BY-SA 2.0",
+    "artist": "Paulo Barcellos Jr.",
+    "split": "test2",
+    "expected": "Urban",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "skyline",
+      "night"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n32",
+    "file": "eval/images/n32.jpg",
+    "title": "File:1 rocinha night 2014 panorama.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:1_rocinha_night_2014_panorama.jpg",
+    "license": "CC BY-SA 3.0",
+    "artist": "Chensiyuan",
+    "split": "dev2",
+    "expected": "Urban",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "hillside city",
+      "dusk"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n33",
+    "file": "eval/images/n33.jpg",
+    "title": "File:White House wedding decorations (Flowers) LCCN96513740.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:White_House_wedding_decorations_(Flowers)_LCCN96513740.jpg",
+    "license": "Public domain",
+    "artist": "Johnston, Frances Benjamin, 1864-1952, photographer",
+    "split": "test2",
+    "expected": "Decorations",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "flowers",
+      "historical photo"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n34",
+    "file": "eval/images/n34.jpg",
+    "title": "File:Wedding reception stage, decorations, Kochi.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Wedding_reception_stage,_decorations,_Kochi.jpg",
+    "license": "CC BY-SA 4.0",
+    "artist": "Vis M",
+    "split": "dev2",
+    "expected": "Decorations",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "wedding stage",
+      "lights"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n35",
+    "file": "eval/images/n35.jpg",
+    "title": "File:Shankaraji Narayan Sachiv's handwritten letter 01.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Shankaraji_Narayan_Sachiv%27s_handwritten_letter_01.jpg",
+    "license": "Public domain",
+    "artist": "Shankaraji Narayan Sachiv",
+    "split": "test2",
+    "expected": "Documents",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "handwriting",
+      "letter"
+    ],
+    "ambiguous": false
+  },
+  {
+    "id": "n36",
+    "file": "eval/images/n36.jpg",
+    "title": "File:Shankaraji Narayan Sachiv's handwritten letter 02.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Shankaraji_Narayan_Sachiv%27s_handwritten_letter_02.jpg",
+    "license": "Public domain",
+    "artist": "Shankaraji Narayan Sachiv",
+    "split": "dev2",
+    "expected": "Documents",
+    "visible": 0,
+    "prominent": 0,
+    "tags": [
+      "printed text",
+      "letter"
+    ],
+    "ambiguous": false
+  }
+]

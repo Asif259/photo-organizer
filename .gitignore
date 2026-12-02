@@ -11,3 +11,4 @@ sample_photos/*
 .env
 .vercel
 .env*
+frontend/eval/images/

@@ -59,6 +59,42 @@ Short notes on concepts we meet while building. One entry per concept: what it i
 **Analogy:** A single bad egg is thrown out; a broken oven stops the bakery.
 **Where:** `CaptionError.fatal` in `captioner.ts`, `caption-worker.ts`.
 
+## Ground truth
+**Phase:** 5 (smart organization)
+**What:** The correct answer, written by a person looking at the photo. Accuracy is only meaningful against ground truth. Model output is never ground truth.
+**Here:** 47 photos labeled by eye (e.g. 005 = Solo, 028 = Food). Labels are from one annotator.
+**Where:** `frontend/eval/manifest.json`.
+
+## Confusion matrix and accuracy
+**Phase:** 5
+**What:** A table of expected folder vs predicted folder. Accuracy = correct / total. Precision = of the photos the model put in a folder, how many were right. Recall = of the photos that belong in a folder, how many the model found.
+**Here:** Test set, 11 photos: accuracy 8/11 = 72.7%. Wrong ones: Nature→Beach, Food→Others, Group→Solo.
+**Where:** `frontend/eval/evaluate.mjs`, `frontend/eval/RESULTS.md`.
+
+## Mean absolute error (counting)
+**Phase:** 5
+**What:** Average of |predicted count − true count|. 0 is perfect. It keeps overcounts and undercounts from cancelling out.
+**Here:** Prominent-person MAE 0.20 with the fallback vs 0.40 without (test set).
+
+## Confidence thresholds
+**Phase:** 5
+**What:** A cutoff on a score. Below it, the system refuses to decide (Needs Review). CLIP scores are relative values from a softmax over the label list, not probabilities, so a threshold only works for the exact label list it was chosen with.
+**Here:** On dev+tune, people-fallback thresholds 0.6, 0.7 and 0.8 gave identical accuracy (86.1% at the chosen scene threshold). But photo 005 sits 0.013 below 0.7 and flips with a tiny change, so the threshold is fragile near that point.
+
+## False positives and false negatives
+**Phase:** 5
+**What:** False positive = wrongly assigned (predicted Food, true Others). False negative = missed (a real Solo photo predicted Animals). Lowering a threshold trades one for the other.
+
+## Overfitting
+**Phase:** 5
+**What:** Tuning rules until they fit the data you measured, so the score looks better than it will be on new photos. Guard: separate dev, tune, and test sets; run the test set once.
+**Here:** The tune set (12 photos) could not separate settings: 135 combinations, all 100%. Dev results were optimistic (79.2%). Later, scene prompts written while looking at the first photos scored ~85–90% on them but only 20/34 (59%) on 54 new held-out photos: the prompts fit the photos they were written for. A threshold search over 252 settings on 63 photos gained 2 photos, which is mostly noise, so nothing was changed.
+
+## Human-in-the-loop
+**Phase:** 5
+**What:** The model proposes, a person decides. Uncertain photos go to Needs Review; every category can be changed before the ZIP is built.
+**Analogy:** A spellchecker that underlines words instead of silently rewriting them.
+
 ## Unit vs integration tests
 **Phase:** 6
 **What:** A unit test checks one function with fake inputs (`planPhotos` ordering). An integration test runs several parts together on real data (sample photos → ZIP → reopen → compare bytes). Unit tests are fast and pinpoint bugs; integration tests catch the seams between parts.

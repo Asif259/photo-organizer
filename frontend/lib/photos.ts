@@ -12,7 +12,25 @@ export type PhotoItem = {
   camera?: string;
   file?: File; // undefined for demo items
   previewUrl?: string;
+  analysis?: Analysis; // AI categorization, both folder variants
+  folderOverride?: string; // the user's category choice; wins over the AI folder
 };
+
+// AI result. Both variants are computed once, so switching organization mode needs no new model run.
+export type Analysis = {
+  caption: string; // Florence-2 sentence, supporting information only
+  primaryByMode: { "people-first": string; "scene-first": string };
+  tags: string[];
+  needsReview: boolean;
+  prominentPeople: number;
+};
+
+export type Organization = "date" | "people-first" | "scene-first";
+
+export const SMART_FOLDERS = [
+  "Solo", "Duo", "Group", "Beach", "Mountains", "Food", "Animals", "Nature",
+  "Urban", "Decorations", "Documents", "Others", "Needs Review",
+] as const;
 
 export type PlannedPhoto = PhotoItem & {
   folder: string; // "2025/08"
@@ -80,26 +98,60 @@ function compareCodePoints(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-export function planPhotos(items: PhotoItem[]): PlannedPhoto[] {
+/** Folder for one photo. Smart modes use the AI folder unless the user chose one; no AI result means Needs Review. */
+export function folderFor(item: PhotoItem, organization: Organization): string {
+  const year = item.takenAt.getFullYear();
+  const month = String(item.takenAt.getMonth() + 1).padStart(2, "0");
+  if (organization === "date") return `${year}/${month}`;
+  return item.folderOverride ?? item.analysis?.primaryByMode[organization] ?? "Needs Review";
+}
+
+/** Rename folder segments for display, e.g. { Solo: "Portraits" } turns "Solo" into "Portraits". */
+export function applyRenames(folder: string, renames: Record<string, string>): string {
+  return folder
+    .split("/")
+    .map((segment) => renames[segment]?.trim() || segment)
+    .join("/");
+}
+
+export function planPhotos(
+  items: PhotoItem[],
+  organization: Organization = "date",
+  renames: Record<string, string> = {},
+): PlannedPhoto[] {
   const sorted = [...items].sort(
     (a, b) =>
       a.takenAt.getTime() - b.takenAt.getTime() || compareCodePoints(a.originalName, b.originalName),
   );
 
+  // Numbering restarts per folder, so every folder has its own 001, 002, ... (and no two files collide).
   const counts = new Map<string, number>();
   return sorted.map((item) => {
     const year = item.takenAt.getFullYear();
     const month = String(item.takenAt.getMonth() + 1).padStart(2, "0");
     const monthKey = `${year}-${month}`;
-    const seq = (counts.get(monthKey) ?? 0) + 1;
-    counts.set(monthKey, seq);
+    const folder = applyRenames(folderFor(item, organization), renames);
+    const seq = (counts.get(folder) ?? 0) + 1;
+    counts.set(folder, seq);
 
     return {
       ...item,
-      folder: `${year}/${month}`,
+      folder,
       proposedName: `${monthKey}-${slugify(item.description)}-${String(seq).padStart(3, "0")}${extensionOf(item.originalName)}`,
     };
   });
+}
+
+/** Groups for the preview, one per planned folder, in plan order. */
+export function groupByFolder(photos: PlannedPhoto[]): MonthGroup[] {
+  const groups = new Map<string, MonthGroup>();
+  for (const photo of photos) {
+    if (!groups.has(photo.folder)) {
+      groups.set(photo.folder, { key: photo.folder.replace(/\W+/g, "-"), label: photo.folder, photos: [] });
+    }
+    groups.get(photo.folder)!.photos.push(photo);
+  }
+  return [...groups.values()];
 }
 
 export function groupByMonth(photos: PlannedPhoto[]): MonthGroup[] {

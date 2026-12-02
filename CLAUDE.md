@@ -50,7 +50,31 @@ Phases 1–6 are complete (project setup, core processing, FastAPI backend, fron
 - **AI-assisted descriptions (complete):** browser-side Florence-2 captions via Transformers.js in a Web Worker; `<CAPTION>` task; `q4` model; captions converted by `captionToDescription` (`frontend/lib/ai/`); editable results; manual fallback; batches of 4; degenerate captions discarded.
   - Numbering: this phase was requested as "Phase 5" and collides with the completed organization phase, which is also labeled "Phase 5" in history. Renumber in `LEARNING.md` if desired.
   - Not done: caption quality validated only on two real photos and synthetic samples; WebGPU, unsupported-browser, and out-of-memory paths untested; Python CLI has no AI (browser-only, by design).
+- **AI smart organization (beta, integrated):** content-aware folders, people-first by default, scene-first as an option. Built in `frontend/lib/ai/` (analysis worker, categorization rules). Evaluated on a labeled set: see `frontend/eval/RESULTS.md` for the actual numbers and limits. Held-out accuracy with DETR: 68.5% (37/54), 95% interval 55–79%; people photos 17/20, scene photos 20/34. Small samples, wide uncertainty.
+  - Thresholds frozen from dev + tune: `PERSON_SCORE` 0.8, `PERSON_MIN_AREA` 0.05, `PEOPLE_FALLBACK` 0.7, `SCENE_MIN` 0.3. Change them only with a new evaluation.
+  - Known weak spots: scene prompts generalize poorly (held-out scene photos 20/34; dunes, old photos and sunsets fail), crowds, and far-away people in scenery. Threshold search (252 settings, 63 photos) found no change worth making; a scene-model swap (CLIP B/16, SigLIP) gained one photo and was not adopted.
+  - Next step if continued: improve scene prompts and the Nature/Others definitions, validated on a NEW held-out set (test3 is spent).
+  - Scene-first mode is implemented but not evaluated.
+  - Labels are from one annotator. No second review.
 - Do not extend AI features without a new phase from the user.
+
+## AI smart organization requirements
+- **Captioning:** Florence-2 (`onnx-community/Florence-2-base-ft`, MIT), `<CAPTION>`. Already in use.
+- **Scene classification:** zero-shot CLIP (`Xenova/clip-vit-base-patch32`, MIT, Transformers.js task `zero-shot-image-classification`). Prompts and folders in `SCENE_PROMPTS`: beach, mountains, landscape, food, party, buildings, nature (animals), others.
+- **Person counting:** object detection (`Xenova/detr-resnet-50`, q8, ~43 MB, Apache-2.0 upstream, task `object-detection`; replaced YOLOS-tiny after evaluation), count of COCO label `person` above a score threshold and minimum box area.
+- **People folders:** 0 people → no people folder; 1 → `Solo`; 2 → `Duo` (never assumed to be a couple); 3+ → `Group`.
+- **Primary folder:** exactly one per photo. Default people-first: a prominent person decides (`Solo`, `Duo`, `Group`); otherwise the scene. Scene-first option: `Scene` or nested `Scene/People` (e.g. `Beach/Group`). Other scenes are tags, not copies.
+- **Multi-label tags:** every scene at or above `TAG_SCORE`, plus the people category.
+- **Uncertain:** top scene below `SCENE_MIN` → `Needs Review`. Unsupported content (paintings, drawings) is never a destination. Unclassified scenery → `Others`.
+- **Empty folders:** only folders with photos are created.
+- **Manual control:** users can change categories, edit descriptions, rename folders, and correct predictions before confirming. Manual categorization works when AI is unavailable.
+- **Locality:** all inference in the browser (Web Worker). No paid APIs, no servers, no uploads. Models load only when used and are reused once loaded.
+- **Preservation:** originals are read only.
+
+### Evaluation rules (keep)
+- CLIP scores are relative values from a softmax over each label list, not calibrated probabilities. Thresholds are valid only for the exact lists in `categorize.ts`.
+- Tune thresholds on dev and tune only. Run the held-out test once, after freezing settings.
+- Ground truth comes from looking at the photo, never from model output.
 
 ## Process rules
 - Work on one phase at a time. Do not start building until the user provides the phase.
