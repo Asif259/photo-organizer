@@ -61,7 +61,13 @@ export function PhotoCard({ photo, onDescriptionChange }: Props) {
 
         <Label htmlFor={`description-${photo.id}`} className="text-xs">
           Description
+          {photo.descriptionSource === "ai" && (
+            <span className="ml-1 text-muted-foreground">(AI suggestion, editable)</span>
+          )}
         </Label>
+        {photo.aiCaption && (
+          <p className="text-xs italic text-muted-foreground">AI caption: “{photo.aiCaption}”</p>
+        )}
         <Input
           id={`description-${photo.id}`}
           value={photo.description}

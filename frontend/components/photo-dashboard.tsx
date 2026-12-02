@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { PhotoCard } from "@/components/photo-card";
 import { PhotoDropzone } from "@/components/photo-dropzone";
 import { PlanPreview } from "@/components/plan-preview";
 import { Button } from "@/components/ui/button";
 import { checkBackend, type BackendStatus } from "@/lib/api";
+import { captionToDescription } from "@/lib/ai/caption-to-description";
+import { CaptionError, captionPhoto, isAiSupported } from "@/lib/ai/captioner";
 import { mapLimit } from "@/lib/concurrency";
 import { readPhotoInfo } from "@/lib/metadata";
 import {
@@ -22,6 +24,7 @@ import { buildOrganizedZip } from "@/lib/zip";
 type Zip = { items: PhotoItem[]; blob: Blob };
 
 const METADATA_CONCURRENCY = 6;
+const AI_BATCH_SIZE = 4; // photos per batch; the page yields to the browser between batches
 const LARGE_COUNT = 500;
 const LARGE_BYTES = 1024 * 1024 * 1024; // 1 GiB
 
@@ -46,6 +49,20 @@ export function PhotoDashboard() {
   const [notice, setNotice] = useState<string | null>(null);
   const [backend, setBackend] = useState<BackendStatus | "checking">("checking");
 
+  // AI descriptions: progress and state for the current run.
+  // Browser-only check. Server render gets null; the client gets the real answer, with no effect needed.
+  const aiSupported = useSyncExternalStore(
+    () => () => {},
+    () => isAiSupported(),
+    () => null,
+  );
+  const [aiRunning, setAiRunning] = useState(false);
+  const [aiDone, setAiDone] = useState(0);
+  const [aiTotal, setAiTotal] = useState(0);
+  const [modelPercent, setModelPercent] = useState<number | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const stopRequested = useRef(false);
+
   // Blob URLs must be revoked to free memory. Track them so unmount can clean up.
   const previewUrls = useRef<string[]>([]);
   useEffect(() => {
@@ -57,6 +74,7 @@ export function PhotoDashboard() {
   useEffect(() => {
     checkBackend().then(setBackend);
   }, []);
+
 
   const planned = useMemo(() => planPhotos(items), [items]);
   const groups = useMemo(() => groupByMonth(planned), [planned]);
@@ -120,16 +138,78 @@ export function PhotoDashboard() {
     }
   }
 
+  // A typed edit always wins: it is marked "manual" and AI runs will skip it.
   function setDescription(id: string, description: string) {
-    replaceItems((prev) => prev.map((item) => (item.id === id ? { ...item, description } : item)));
+    replaceItems((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, description, descriptionSource: "manual" } : item)),
+    );
+  }
+
+  // Runs the model over photos that have no manual description, in small batches.
+  // The model loads on the first photo and stays loaded (inside the worker) for the rest.
+  async function suggestDescriptions() {
+    const targets = items.filter((item) => item.file && item.descriptionSource !== "manual");
+    if (targets.length === 0) return;
+
+    stopRequested.current = false;
+    setAiRunning(true);
+    setAiError(null);
+    setAiDone(0);
+    setAiTotal(targets.length);
+    setModelPercent(null);
+
+    let completed = 0;
+    let unreadable = 0;
+    try {
+      for (let start = 0; start < targets.length && !stopRequested.current; start += AI_BATCH_SIZE) {
+        const batch = targets.slice(start, start + AI_BATCH_SIZE);
+        for (const item of batch) {
+          if (stopRequested.current) break;
+          try {
+            const caption = await captionPhoto(item.file!, setModelPercent);
+            const description = captionToDescription(caption);
+            if (description === "") {
+              unreadable += 1; // no usable words (for example, a degenerate caption): manual entry
+            } else {
+              // Re-check "manual" at write time: the user may have typed while the model was running.
+              replaceItems((prev) =>
+                prev.map((current) =>
+                  current.id === item.id && current.descriptionSource !== "manual"
+                    ? { ...current, description, descriptionSource: "ai", aiCaption: caption }
+                    : current,
+                ),
+              );
+            }
+          } catch (cause) {
+            if (cause instanceof CaptionError && cause.fatal) throw cause; // model cannot run: stop everything
+            unreadable += 1; // this photo only: skip it and continue
+          }
+          completed += 1;
+          setAiDone(completed);
+        }
+        // Let the browser paint progress between batches.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+      if (unreadable > 0) {
+        setAiError(`${unreadable} photo${unreadable === 1 ? "" : "s"} could not be described. Enter them manually.`);
+      }
+    } catch (cause) {
+      // Model-level failure (missing support, out of memory, crashed worker). Stop the batch.
+      setAiError(cause instanceof Error ? cause.message : "AI descriptions failed. Enter descriptions manually.");
+    } finally {
+      setAiRunning(false);
+      setModelPercent(null);
+    }
   }
 
   function clearAll() {
+    stopRequested.current = true;
     previewUrls.current.forEach((url) => URL.revokeObjectURL(url));
     previewUrls.current = [];
     replaceItems(() => []);
     setError(null);
     setNotice(null);
+    setAiError(null);
   }
 
   async function organize() {
@@ -189,6 +269,44 @@ export function PhotoDashboard() {
           Download ZIP
         </Button>
       </section>
+
+      <section aria-label="AI descriptions" className="flex flex-wrap items-center gap-2 rounded-lg border p-3">
+        <div className="mr-auto space-y-0.5">
+          <p className="text-sm font-medium">AI descriptions</p>
+          <p className="text-xs text-muted-foreground" aria-live="polite">
+            {aiSupported === false
+              ? "Not available on this device. Enter descriptions manually."
+              : aiRunning
+                ? modelPercent !== null
+                  ? `Downloading AI model… ${modelPercent}% (first time only, then cached)`
+                  : `Describing photos… ${aiDone} of ${aiTotal}`
+                : "Runs on your device. Photos are not uploaded. Edit any result."}
+          </p>
+        </div>
+        {aiRunning ? (
+          <Button
+            variant="outline"
+            onClick={() => {
+              stopRequested.current = true;
+            }}
+          >
+            Stop
+          </Button>
+        ) : (
+          <Button
+            variant="outline"
+            onClick={suggestDescriptions}
+            disabled={!aiSupported || realItems.length === 0}
+          >
+            Describe photos with AI
+          </Button>
+        )}
+      </section>
+      {aiError && (
+        <p role="alert" className="text-sm text-destructive">
+          {aiError}
+        </p>
+      )}
 
       {isLarge && (
         <p role="status" className="rounded-lg bg-muted p-3 text-sm">

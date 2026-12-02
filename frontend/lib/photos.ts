@@ -6,6 +6,9 @@ export type PhotoItem = {
   takenAt: Date;
   dateSource: DateSource;
   description: string;
+  // Who wrote the current description. AI suggestions never overwrite a manual edit.
+  descriptionSource?: "manual" | "ai";
+  aiCaption?: string; // the raw model sentence, shown for reference
   camera?: string;
   file?: File; // undefined for demo items
   previewUrl?: string;

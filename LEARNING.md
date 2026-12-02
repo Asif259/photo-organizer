@@ -7,6 +7,58 @@ Short notes on concepts we meet while building. One entry per concept: what it i
 - [Client and server](#client-and-server)
 - [HTTP endpoint and health check](#http-endpoint-and-health-check)
 
+## Computer vision and image captioning
+**Phase:** 5
+**What:** A computer sees an image as numbers (height × width × 3 colour values). Classification picks one label from a fixed list. Captioning writes a free-form sentence.
+**Analogy:** Classification is ticking a box on a form; captioning is describing the photo to a friend.
+**Where:** `frontend/lib/ai/caption-model.ts`.
+
+## Pretrained models and inference
+**Phase:** 5
+**What:** A pretrained model was trained once by its authors on large datasets. We only run inference: one forward pass per input, no learning. Florence-2 is an image-to-text model.
+**Analogy:** Hiring an experienced photographer instead of teaching a beginner from scratch.
+**Where:** `Florence2ForConditionalGeneration.from_pretrained` in `caption-model.ts`.
+
+## How Florence-2 produces a caption
+**Phase:** 5
+**What:** (1) The processor resizes and normalizes the image into a tensor. (2) The vision encoder turns it into feature vectors. (3) A task token (`<CAPTION>`) says what to produce. (4) The decoder writes tokens one at a time, each conditioned on the image and the tokens so far. (5) Tokens are decoded to text.
+**Analogy:** A translator who looks at the picture, then writes the sentence one word at a time, checking the picture as they go.
+**Where:** `captionImage` in `caption-model.ts`; `MAX_NEW_TOKENS` caps the length.
+
+## Quantization
+**Phase:** 5
+**What:** Storing weights in fewer bits (32-bit → 4-bit). Smaller download and less memory, with a small quality cost. Here: `dtype: "q4"` brings the model to about 320 MB.
+**Analogy:** A photo saved as a compressed JPEG instead of a RAW file: much smaller, slightly less detail.
+**Where:** `loadCaptioner` in `caption-model.ts`.
+
+## CPU, WASM, and WebGPU
+**Phase:** 5
+**What:** A CPU runs a few operations at a time; a GPU runs thousands in parallel, which suits neural networks. In a browser, WASM runs the model on the CPU. WebGPU lets the browser use the GPU. We use WASM by default (not yet tested with WebGPU).
+**Analogy:** One chef cooking every dish (CPU) versus a kitchen brigade cooking in parallel (GPU).
+
+## Web Workers
+**Phase:** 5
+**What:** A Web Worker runs JavaScript on a separate thread. The page's UI thread stays free to paint and respond while the model downloads and runs.
+**Analogy:** A kitchen assistant doing the cooking, so the waiter can keep serving tables.
+**Where:** `caption-worker.ts` (worker), `captioner.ts` (client), `caption-protocol.ts` (messages).
+
+## Model caching
+**Phase:** 5
+**What:** Transformers.js stores model files in the browser's Cache API by default, so the 320 MB download happens once per browser.
+**Analogy:** Keeping a downloaded film on your phone instead of streaming it every time.
+
+## Batching and yielding
+**Phase:** 5
+**What:** Photos are processed in batches of 4. Between batches the code awaits a zero-length timeout, which lets the browser paint progress.
+**Analogy:** Washing dishes in batches and checking on the guests between them.
+**Where:** `suggestDescriptions` in `components/photo-dashboard.tsx`.
+
+## Fatal vs per-item errors
+**Phase:** 5
+**What:** A corrupt photo fails only itself and the batch continues. A model or memory failure stops the batch, because every photo would fail the same way.
+**Analogy:** A single bad egg is thrown out; a broken oven stops the bakery.
+**Where:** `CaptionError.fatal` in `captioner.ts`, `caption-worker.ts`.
+
 ## Unit vs integration tests
 **Phase:** 6
 **What:** A unit test checks one function with fake inputs (`planPhotos` ordering). An integration test runs several parts together on real data (sample photos → ZIP → reopen → compare bytes). Unit tests are fast and pinpoint bugs; integration tests catch the seams between parts.
