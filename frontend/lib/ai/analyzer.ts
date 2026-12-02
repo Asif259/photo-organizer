@@ -2,22 +2,63 @@
 // downloads until the user asks for AI analysis.
 import type { Analysis } from "../photos.ts";
 import type { ModelName } from "./analyze-model";
-import type { WorkerRequest, WorkerResponse } from "./analyze-protocol";
+import type {
+  Vectors,
+  WorkerRequest,
+  WorkerResponse,
+} from "./analyze-protocol";
 
 /** fatal: the models cannot run, so stop. Otherwise only this photo failed. */
 export class AnalysisError extends Error {
-  constructor(message: string, readonly fatal: boolean) {
+  constructor(
+    message: string,
+    readonly fatal: boolean,
+  ) {
     super(message);
     this.name = "AnalysisError";
   }
 }
 
-type Pending = { resolve: (analysis: Analysis) => void; reject: (error: AnalysisError) => void };
+type Progress = (model: ModelName, percent: number) => void;
+type Pending = {
+  progress?: Progress;
+  resolve: (analysis: Analysis) => void;
+  reject: (error: AnalysisError) => void;
+};
+
+const vectorRequests = new Map<
+  number,
+  {
+    progress?: Progress;
+    resolve: (value: Vectors) => void;
+    reject: (error: AnalysisError) => void;
+  }
+>();
+export function embed(
+  blob: Blob,
+  prompts: string[],
+  progress?: (percent: number) => void,
+): Promise<Vectors> {
+  const target = getWorker();
+  const id = nextId++;
+  return new Promise((resolve, reject) => {
+    vectorRequests.set(id, {
+      resolve,
+      reject,
+      progress: (_, percent) => progress?.(percent),
+    });
+    target.postMessage({
+      type: "vectors",
+      id,
+      blob,
+      prompts,
+    } satisfies WorkerRequest);
+  });
+}
 
 let worker: Worker | null = null;
 let nextId = 1;
 const pending = new Map<number, Pending>();
-let progressListener: ((model: ModelName, percent: number) => void) | null = null;
 
 /** Workers and WebAssembly are needed. Checked on the client only (no server rendering). */
 export function isAiSupported(): boolean {
@@ -25,20 +66,36 @@ export function isAiSupported(): boolean {
 }
 
 function rejectAll(message: string) {
-  for (const request of pending.values()) request.reject(new AnalysisError(message, true));
+  for (const request of pending.values())
+    request.reject(new AnalysisError(message, true));
   pending.clear();
+  for (const request of vectorRequests.values())
+    request.reject(new AnalysisError(message, true));
+  vectorRequests.clear();
 }
 
 function getWorker(): Worker {
   if (worker) return worker;
 
-  const created = new Worker(new URL("./analyze-worker.ts", import.meta.url), { type: "module" });
+  const created = new Worker(new URL("./analyze-worker.ts", import.meta.url), {
+    type: "module",
+  });
   created.onmessage = (event: MessageEvent<WorkerResponse>) => {
     const message = event.data;
     if (message.type === "progress") {
-      progressListener?.(message.model, message.percent);
+      const request = pending.get(message.id) ?? vectorRequests.get(message.id);
+      request?.progress?.(message.model, message.percent);
       return;
     }
+    const vector = vectorRequests.get(message.id);
+    if (vector) {
+      vectorRequests.delete(message.id);
+      if (message.type === "vectors") vector.resolve(message.vectors);
+      else if (message.type === "error")
+        vector.reject(new AnalysisError(message.message, message.fatal));
+      return;
+    }
+    if (message.type === "vectors") return;
     const request = pending.get(message.id);
     if (!request) return;
     pending.delete(message.id);
@@ -61,11 +118,10 @@ export function analyzePhoto(
   blob: Blob,
   onModelProgress?: (model: ModelName, percent: number) => void,
 ): Promise<Analysis> {
-  progressListener = onModelProgress ?? null;
   const target = getWorker();
   const id = nextId++;
   return new Promise((resolve, reject) => {
-    pending.set(id, { resolve, reject });
+    pending.set(id, { resolve, reject, progress: onModelProgress });
     const request: WorkerRequest = { type: "analyze", id, blob };
     target.postMessage(request);
   });

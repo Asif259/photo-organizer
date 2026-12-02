@@ -18,6 +18,7 @@ export type PhotoItem = {
 
 // AI result. Both variants are computed once, so switching organization mode needs no new model run.
 export type Analysis = {
+  embedding?: number[];
   caption: string; // Florence-2 sentence, supporting information only
   primaryByMode: { "people-first": string; "scene-first": string };
   tags: string[];
@@ -110,7 +111,7 @@ export function folderFor(item: PhotoItem, organization: Organization): string {
 export function applyRenames(folder: string, renames: Record<string, string>): string {
   return folder
     .split("/")
-    .map((segment) => renames[segment]?.trim() || segment)
+    .map((segment) => Object.hasOwn(renames, segment) ? renames[segment].trim() || segment : segment)
     .join("/");
 }
 

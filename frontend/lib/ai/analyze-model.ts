@@ -6,9 +6,9 @@ import type { Analysis } from "../photos.ts";
 import { captionImage, loadCaptioner, type Captioner } from "./caption-model";
 import { categorize, PEOPLE_PROMPTS, SCENE_PROMPTS, type CategorizeInput } from "./categorize";
 
-type Labelled = { label: string; score: number };
+import { getClip, clipVectors } from "./clip";
 type Detection = { label: string; score: number; box: { xmin: number; ymin: number; xmax: number; ymax: number } };
-type Clip = (image: RawImage, labels: string[], options: { hypothesis_template: string }) => Promise<Labelled[]>;
+type Clip = Awaited<ReturnType<typeof getClip>>;
 type Detector = (image: RawImage, options: { threshold: number }) => Promise<Detection[]>;
 
 export type Models = { captioner: Captioner; clip: Clip; detector: Detector };
@@ -20,10 +20,7 @@ export async function loadModels(onProgress: (model: ModelName, percent: number)
   const progressFor = (model: ModelName) => (info: { status: string; progress?: number }) => {
     if (info.status === "progress" && info.progress !== undefined) onProgress(model, Math.round(info.progress));
   };
-  const clip = (await pipeline("zero-shot-image-classification", "Xenova/clip-vit-base-patch32", {
-    dtype: "q8",
-    progress_callback: progressFor("clip"),
-  })) as unknown as Clip;
+  const clip = await getClip(percent => onProgress("clip", percent));
   const detector = (await pipeline("object-detection", "Xenova/detr-resnet-50", {
     dtype: "q8",
     progress_callback: progressFor("detr"),
@@ -35,11 +32,8 @@ export async function loadModels(onProgress: (model: ModelName, percent: number)
 export async function analyzeImage(models: Models, image: RawImage): Promise<Analysis> {
   const caption = await captionImage(models.captioner, image);
 
-  const sceneScores = await models.clip(image, SCENE_PROMPTS.map((p) => p.prompt), { hypothesis_template: "{}" });
-  const scenes = sceneScores.map((s) => ({
-    folder: SCENE_PROMPTS.find((p) => p.prompt === s.label)!.folder,
-    score: s.score,
-  }));
+  const vectors = await clipVectors(models.clip, image, SCENE_PROMPTS.map(p => p.prompt));
+  const scenes = SCENE_PROMPTS.map((p, i) => ({ folder: p.folder, score: vectors.scores[i] }));
 
   const peopleScores = await models.clip(image, PEOPLE_PROMPTS.map((p) => p.prompt), { hypothesis_template: "{}" });
   const people = Object.fromEntries(
@@ -58,6 +52,7 @@ export async function analyzeImage(models: Models, image: RawImage): Promise<Ana
 
   return {
     caption,
+    embedding: vectors.image,
     primaryByMode: { "people-first": peopleFirst.primaryFolder, "scene-first": sceneFirst.primaryFolder },
     tags: peopleFirst.tags,
     needsReview: peopleFirst.needsReview,

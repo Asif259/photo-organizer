@@ -2,10 +2,14 @@
 import type { Analysis } from "../photos.ts";
 import type { ModelName } from "./analyze-model";
 
-export type WorkerRequest = { type: "analyze"; id: number; blob: Blob };
+export type Vectors = { image: number[]; texts: number[][] };
+export type WorkerRequest =
+  | { type: "analyze"; id: number; blob: Blob }
+  | { type: "vectors"; id: number; blob: Blob; prompts: string[] };
 
 export type WorkerResponse =
-  | { type: "progress"; model: ModelName; percent: number } // model download progress, 0–100
+  | { type: "progress"; id: number; model: ModelName; percent: number } // model download progress, 0–100
+  | { type: "vectors"; id: number; vectors: Vectors }
   | { type: "result"; id: number; analysis: Analysis }
   // fatal: the models cannot run (stop the batch). Not fatal: this one photo could not be read (skip it).
   | { type: "error"; id: number; message: string; fatal: boolean };

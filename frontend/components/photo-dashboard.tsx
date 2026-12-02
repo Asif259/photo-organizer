@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
+import { AdvancedReview } from "./advanced-review";
 import { PhotoCard } from "@/components/photo-card";
 import { PhotoDropzone } from "@/components/photo-dropzone";
 import { PlanPreview } from "@/components/plan-preview";
@@ -57,6 +58,7 @@ const BACKEND_LABELS: Record<BackendStatus | "checking", string> = {
 };
 
 export function PhotoDashboard() {
+  const [customFolders, setCustomFolders] = useState<string[]>([]);
   const [items, setItems] = useState<PhotoItem[]>(DEMO_PHOTOS);
   const [organization, setOrganizationState] = useState<Organization>("date");
   const [renames, setRenames] = useState<Record<string, string>>({});
@@ -287,6 +289,7 @@ export function PhotoDashboard() {
       ? "No photos yet."
       : `${items.length} photo${items.length === 1 ? "" : "s"}${realItems.length === 0 ? " (demo data)" : ""}`;
 
+  const folderOptions = [...new Set([...SMART_FOLDERS, ...customFolders, ...realItems.flatMap(p => p.folderOverride ? [p.folderOverride] : [])])];
   const smartOn = organization !== "date";
 
   return (
@@ -362,6 +365,14 @@ export function PhotoDashboard() {
         </p>
       )}
 
+      {realItems.length > 0 && <AdvancedReview key={realItems.map(p => p.id).join(",")} items={realItems} aiRunning={aiRunning}
+        onCategories={names => { setCustomFolders(prev => [...new Set([...prev, ...names])]); setOrganization("people-first"); }}
+        onFolders={folders => {
+          replaceItems(prev => prev.map(p => folders.has(p.id) ? { ...p, folderOverride: folders.get(p.id) } : p));
+          setOrganization("people-first");
+        }}
+      />}
+
       <section aria-label="Actions" className="flex flex-wrap items-center gap-2">
         <p className="mr-auto text-sm text-muted-foreground" aria-live="polite">
           {isReading ? "Reading metadata…" : countLabel}
@@ -386,7 +397,7 @@ export function PhotoDashboard() {
               <span className="text-xs text-muted-foreground">{segment}</span>
               <input
                 aria-label={`Rename folder ${segment}`}
-                value={renames[segment] ?? ""}
+                value={Object.hasOwn(renames, segment) ? renames[segment] : ""}
                 placeholder={segment}
                 maxLength={40}
                 onChange={(event) => setRename(segment, event.target.value)}
@@ -424,7 +435,7 @@ export function PhotoDashboard() {
                 photo={photo}
                 smart={smartOn}
                 aiFolder={organization === "date" ? undefined : photo.analysis?.primaryByMode[organization]}
-                folderOptions={[...SMART_FOLDERS]}
+                folderOptions={folderOptions}
                 onDescriptionChange={setDescription}
                 onFolderChange={setFolder}
               />
