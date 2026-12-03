@@ -51,8 +51,8 @@ export function PhotoDropzone({ onFiles, disabled }: Props) {
       className={cn("import-desk", isOver && "drag-active")}
     >
       <div className="import-copy">
-      <h1>Photo workspace</h1>
-      <p>Drop your JPEG or PNG photos here to organize them into folders. Your files stay on this device.</p>
+      <div className="import-heading"><h1>Photo library</h1>
+      <p>Drop JPEG or PNG files here. Your photos stay on this device.</p></div>
       {notice && <p role="status">{notice}</p>}
       <div className="flex flex-wrap gap-2">
         <Button disabled={disabled} type="button" onClick={() => photoInput.current?.click()}>
@@ -64,7 +64,7 @@ export function PhotoDropzone({ onFiles, disabled }: Props) {
       </div>
 
       </div>
-      <div className="contact-sheet" aria-hidden="true"><div/><div/><div/></div>
+
       <input
         ref={photoInput}
         type="file"

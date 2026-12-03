@@ -328,3 +328,7 @@ Short notes on concepts we meet while building. One entry per concept: what it i
 ## Accessible workspace styling
 
 The primary import action uses marigold against evergreen. Its visible text and image icon identify the action independently of color. The first keyboard link jumps to import, and reduced-motion preferences disable the entrance animation. Verify computed colors and screenshots on the production build: a passing type check cannot tell whether the browser received a stylesheet.
+
+## A gallery-first workflow
+
+Moving photo cards ahead of export lets people inspect the inputs and proposed names before creating a ZIP. On narrow screens, section links provide direct keyboard and touch access to controls below a long collection. Browser workflow tests verify that moving controls preserves the underlying operations.

@@ -1,5 +1,9 @@
 # Photo Organizer
 
+[![Next.js](https://img.shields.io/badge/Next.js-16.4.6-000000?logo=nextdotjs)](https://nextjs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-24.x-339933?logo=nodedotjs)](https://nodejs.org/)
+[![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python)](https://www.python.org/)
+
 Sort photos into `YYYY/MM` folders with descriptive filenames such as `2025/08/2025-08-summer-trip-001.jpg`.
 
 The web app does the whole job in your browser: it reads capture dates, previews every change, and downloads a ZIP. Your photos never leave your device, and the backend is not needed. A local Python tool can copy the same layout into a real folder, with recovery if a run is interrupted.
@@ -26,6 +30,28 @@ The web app does the whole job in your browser: it reads capture dates, previews
   - Re-running after an interruption skips finished copies. A plan that conflicts with an earlier run is refused before anything is copied.
 - **Optional API (FastAPI):** `/health`, `/api/photos`, `/api/plan`, for sample images only.
 
+There is one public route (`/`). The repository does not contain login, user accounts, role-based access control, or an admin panel. The API is a local/sample-folder utility, not an admin surface.
+
+## Screenshots
+
+Screenshots below were captured from the local production build at desktop (1440 px) and mobile (390 px) widths. The example collection uses the bundled demo images; the advanced-review view uses the generated JPEG fixture in `frontend/tests/fixtures/`.
+
+### Main workspace
+
+![Photo Organizer desktop workspace showing the sample collection, editable descriptions, organization settings, and export preview](docs/screenshots/01-organizer-desktop.png)
+
+The desktop view keeps photo cards in the wide pane and organization and export controls together in the inspector.
+
+![Photo Organizer mobile workspace showing the responsive sample collection](docs/screenshots/02-organizer-mobile.png)
+
+On narrow screens, the workspace stacks while the collection, organization controls, and export actions remain available.
+
+### Advanced review
+
+![Advanced photo review with semantic search, custom categories, and similar-shot, event, and location controls](docs/screenshots/03-advanced-review.png)
+
+Advanced review is optional. CLIP loads on first semantic search or custom-category suggestion; the screenshot shows controls before model inference.
+
 ## Architecture
 
 ```
@@ -48,6 +74,19 @@ Key rules:
 - Clients never send server paths. The API reads one folder that the server configures.
 - Python and TypeScript share the naming rules in `shared/naming-cases.json`, and both test suites check them.
 
+## Tech stack
+
+| Area | Technology |
+|---|---|
+| Web app | Next.js 16.4.6, React 19.3.0, TypeScript, Tailwind CSS 4.3.3, shadcn/ui |
+| Browser metadata and export | exifr 7.1.3, JSZip 3.10.2 |
+| Browser AI | Transformers.js (`@huggingface/transformers` 4.3.2); Florence-2, CLIP, and DETR run locally in a Web Worker |
+| Optional local service | Python 3.13, FastAPI 0.165.0, Uvicorn 0.55.0, Pillow 13.0.0 |
+| Database | None |
+| Tests and tooling | Node's built-in test runner, pytest, ESLint 9, TypeScript 5, Playwright Core 1.65.2 |
+
+Versions above come from the checked-in dependency manifests and Python version pin. Tailwind and shadcn are styling/component tools; the application does not use a database.
+
 ## Project structure
 
 ```
@@ -66,14 +105,24 @@ backend/         FastAPI app and local CLI
   tests/         pytest suite
 shared/          naming-cases.json: rules that both languages must follow
 sample_photos/   local test images (git-ignored; never commit originals)
+docs/screenshots/ desktop, mobile, and advanced-review README images
+.github/workflows/checks.yml  read-only CI checks
 ```
+
+The only web route is `frontend/app/page.tsx` (`/`). FastAPI routes are defined in `backend/main.py`; there are no database migrations or seed commands.
 
 ## Requirements
 
 - Node.js 24.x (uses the built-in test runner and `.mts` scripts)
 - Python 3.13 (the version pinned in `backend/.python-version`)
+- npm (the frontend lockfile is `frontend/package-lock.json`)
 
 ## Installation
+
+```bash
+git clone https://github.com/Asif259/photo-organizer.git
+cd photo-organizer
+```
 
 ```bash
 # Frontend
@@ -108,11 +157,11 @@ npm run dev
 
 ## Configuration
 
-| Variable | Where | Purpose |
-|---|---|---|
-| `NEXT_PUBLIC_API_URL` | frontend build | Backend base URL. Unset means no backend calls at all. **Inlined at build time**: after changing it, rebuild or redeploy. |
-| `CORS_ORIGINS` | backend runtime | Comma-separated frontend origins allowed to call the API. Default `http://localhost:3000`. Never `*`. |
-| `SAMPLE_DIR` | backend runtime | Folder the API reads. Default `sample_photos/`. Clients cannot choose it. |
+| Variable | Required | Description | Example |
+|---|---|---|---|
+| `NEXT_PUBLIC_API_URL` | No | Optional FastAPI base URL. If unset, the browser makes no backend calls. It is inlined during the frontend build. | `http://127.0.0.1:8000` |
+| `CORS_ORIGINS` | No | Comma-separated frontend origins allowed by FastAPI; defaults to `http://localhost:3000`. | `http://localhost:3000` |
+| `SAMPLE_DIR` | No | Server-configured directory scanned by the optional API; defaults to the repository's `sample_photos/`. Clients cannot choose a path. | `/absolute/path/to/sample_photos` |
 
 Copy `frontend/.env.example` and `backend/.env.example` for local use. Real `.env` and `.env.local` files are git-ignored.
 
@@ -199,7 +248,7 @@ AI requires model and runtime downloads on first use. Search/custom labels load 
 
 After approval, import the repository into Vercel using **Next.js**, root directory **frontend**, Node **24.x**, install command **npm ci**, and build command **npm run build**. Keep the default output directory and leave **NEXT_PUBLIC_API_URL** unset. The production build prerenders the dashboard. Browser workers handle AI, and the browser creates both exports. The local FastAPI service and Python CLI require no hosting for this release. [Next.js on Vercel](https://vercel.com/docs/frameworks/full-stack/nextjs) · [Supported Node.js versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)
 
-Hobby is for eligible personal, non-commercial use. Vercel lists 100 GB of included fast data transfer, one concurrent build and a 45-minute limit per build. Hobby Git imports require an eligible repository owner. Model weights download from their upstream host. Check account eligibility and quotas at release time. [Hobby plan](https://vercel.com/docs/plans/hobby) · [Official limits](https://vercel.com/docs/limits)
+The repository has no `vercel.json`; Vercel can use its standard Next.js project detection. No backend is needed for the deployed browser workflow. Model weights download from their upstream host on first use. Check current plan eligibility and limits in Vercel's [official deployment documentation](https://vercel.com/docs/frameworks/full-stack/nextjs) before release.
 
 For the approved preview, repeat the demo over HTTPS, verify the report and ZIP, and check the Network panel for photo uploads or backend requests. Confirm access settings for the intended audience before approving production promotion.
 
@@ -227,6 +276,10 @@ For the approved preview, repeat the demo over HTTPS, verify the report and ZIP,
 - CORS allows only the configured origins.
 - AI analysis never sends photos anywhere. Model files come from Hugging Face and the inference runtime can fetch WebAssembly assets from jsDelivr.
 - Errors do not echo server paths.
+
+## Contributing and license
+
+There is no contribution guide or `LICENSE` file in this repository. To propose a change, open an issue or pull request with the behavior, tests, and any privacy or original-file implications. Until a license is added, reuse and redistribution permissions are not specified.
 
 ## Learning notes
 

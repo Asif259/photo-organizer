@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
-import { Aperture, Images, SlidersHorizontal, PackageOpen } from "lucide-react";
+import { Aperture, SlidersHorizontal, PackageOpen } from "lucide-react";
 import { AdvancedReview } from "./advanced-review";
 import { PhotoCard } from "@/components/photo-card";
 import { PhotoDropzone } from "@/components/photo-dropzone";
@@ -300,6 +300,7 @@ export function PhotoDashboard() {
       : `${items.length} photo${items.length === 1 ? "" : "s"}${realItems.length === 0 ? " (demo data)" : ""}`;
 
   const folderOptions = [...new Set([...SMART_FOLDERS, ...customFolders, ...realItems.flatMap(p => p.folderOverride ? [p.folderOverride] : [])])];
+  const displayGroups = !realItems.length && visible.length ? [{ key: "examples", label: "Sample photographs", photos: visible }] : groups;
   const smartOn = organization !== "date";
 
   return (
@@ -307,11 +308,38 @@ export function PhotoDashboard() {
       <a className="skip-link" href="#import">Skip to photo import</a>
       <header className="studio-bar">
         <div className="studio-brand"><Aperture aria-hidden="true" size={30}/> Photo Organizer</div>
-        <nav aria-label="Workspace"><a href="#import">Import</a><a href="#settings">Organize</a><a href="#export">Export</a></nav>
+        <nav aria-label="Workspace"><a href="#collection">Collection</a><a href="#settings">Organize</a><a href="#export">Export</a></nav>
       </header>
 
       <PhotoDropzone onFiles={addFiles} disabled={isReading} />
 
+      <div className="workbench">
+      <section id="collection" className="collection-pane" aria-labelledby="collection-title">
+        <header className="collection-header"><h2 id="collection-title">{realItems.length ? "Your collection" : planned.length ? "Example collection" : "Your collection"}</h2><span>{planned.length} photos</span></header>
+      {displayGroups.map((group) => (
+        <section key={group.key} aria-labelledby={`group-${group.key}`} className="space-y-3">
+          <h3 id={`group-${group.key}`} className="text-lg font-medium">
+            {group.label} <span className="text-sm text-muted-foreground">({group.photos.length})</span>
+          </h3>
+          <div className="prints">
+            {group.photos.map((photo) => (
+              <PhotoCard
+                key={photo.id}
+                photo={photo}
+                smart={smartOn}
+                aiFolder={organization === "date" ? undefined : photo.analysis?.primaryByMode[organization]}
+                folderOptions={folderOptions}
+                onDescriptionChange={setDescription}
+                onFolderChange={setFolder}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+      {planned.length > cardLimit && <Button variant="outline" onClick={() => setCardLimit(n => n + 48)}>Show more photo cards ({visible.length} of {planned.length})</Button>}
+      {planned.length ? <PlanPreview photos={planned} smart={smartOn} /> : <p className="empty-library">Choose photos above to start your collection.</p>}
+      </section>
+      <div className="inspector">
       <section id="settings" aria-label="AI analysis" className="flex flex-col gap-3 rounded-lg border p-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="mr-auto space-y-0.5">
@@ -374,14 +402,6 @@ export function PhotoDashboard() {
         </p>
       )}
 
-      {realItems.length > 0 && <AdvancedReview key={realItems.map(p => p.id).join(",")} items={realItems} aiRunning={aiRunning || !aiSupported}
-        onCategories={names => { setCustomFolders(prev => [...new Set([...prev, ...names])]); setOrganization("people-first"); }}
-        onFolders={folders => {
-          replaceItems(prev => prev.map(p => folders.has(p.id) ? { ...p, folderOverride: folders.get(p.id) } : p));
-          setOrganization("people-first");
-        }}
-      />}
-
       <section id="export" aria-label="Actions" className="flex flex-wrap items-center gap-2">
         <h2 className="panel-title w-full"><PackageOpen aria-hidden="true"/>Export collection</h2>
         <p className="mr-auto text-sm text-muted-foreground" aria-live="polite">
@@ -434,31 +454,21 @@ export function PhotoDashboard() {
         </p>
       )}
 
-      {planned.length > 0 && <h2 className="collection-title"><Images aria-hidden="true"/>{realItems.length ? "Your collection" : "Example collection"}</h2>}
-      {planned.length > 0 && <PlanPreview photos={planned} smart={smartOn} />}
+      </div>
+      </div>
+      {realItems.length > 0 && <AdvancedReview key={realItems.map(p => p.id).join(",")} items={realItems} aiRunning={aiRunning || !aiSupported}
+        onCategories={names => { setCustomFolders(prev => [...new Set([...prev, ...names])]); setOrganization("people-first"); }}
+        onFolders={folders => {
+          replaceItems(prev => prev.map(p => folders.has(p.id) ? { ...p, folderOverride: folders.get(p.id) } : p));
+          setOrganization("people-first");
+        }}
+      />}
 
-      {groups.map((group) => (
-        <section key={group.key} aria-labelledby={`group-${group.key}`} className="space-y-3">
-          <h2 id={`group-${group.key}`} className="text-lg font-medium">
-            {group.label} <span className="text-sm text-muted-foreground">({group.photos.length})</span>
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {group.photos.map((photo) => (
-              <PhotoCard
-                key={photo.id}
-                photo={photo}
-                smart={smartOn}
-                aiFolder={organization === "date" ? undefined : photo.analysis?.primaryByMode[organization]}
-                folderOptions={folderOptions}
-                onDescriptionChange={setDescription}
-                onFolderChange={setFolder}
-              />
-            ))}
-          </div>
-        </section>
-      ))}
-      {planned.length > cardLimit && <Button variant="outline" onClick={() => setCardLimit(n => n + 48)}>Show more photo cards ({visible.length} of {planned.length})</Button>}
-      <footer className="studio-footer"><span aria-live="polite">{BACKEND_LABELS[backend]}</span><a href="/studio/credits.txt">Photograph credits</a></footer>
+      <footer className="studio-footer">
+        <span aria-live="polite">{BACKEND_LABELS[backend]}</span>
+        <a href="/studio/credits.txt">Photograph credits</a>
+        <span className="creator-credit">Designed &amp; built by <a href="https://ashrafulasif.vercel.app" target="_blank" rel="noreferrer">Ashraful Asif</a></span>
+      </footer>
     </main>
   );
 }
