@@ -324,3 +324,7 @@ Short notes on concepts we meet while building. One entry per concept: what it i
 - **Failure isolation.** Simulate a worker startup failure to exercise recovery consistently in CI. Run separate tests with actual models to verify inference. Compare original and exported bytes to check that recovery preserved the photos.
 - **Safe recovery.** A private, exclusively created temporary file belongs to one copy operation. A journal checksum lets a retry distinguish an intact copy from a destination or source that changed. Conflicts are reported for review.
 - **Hosting and privacy.** Prerendered pages can deliver an interactive organizer whose inputs and inference remain local. Test that property by observing outgoing requests during a real workflow. An uploaded deployment, a local build and a hosted CI run are three different checks.
+
+## Accessible workspace styling
+
+The primary import action uses marigold against evergreen. Its visible text and image icon identify the action independently of color. The first keyboard link jumps to import, and reduced-motion preferences disable the entrance animation. Verify computed colors and screenshots on the production build: a passing type check cannot tell whether the browser received a stylesheet.

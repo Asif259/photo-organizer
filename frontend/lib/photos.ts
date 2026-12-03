@@ -51,9 +51,9 @@ const MONTH_NAMES = [
 
 // Noon keeps the calendar date the same in every time zone (server and browser).
 export const DEMO_PHOTOS: PhotoItem[] = [
-  { id: "demo-1", originalName: "IMG_1024.jpg", takenAt: new Date(2025, 7, 14, 12), dateSource: "exif", description: "beach", camera: "Demo camera" },
-  { id: "demo-2", originalName: "IMG_1025.jpg", takenAt: new Date(2025, 7, 20, 12), dateSource: "exif", description: "beach", camera: "Demo camera" },
-  { id: "demo-3", originalName: "scan_0007.png", takenAt: new Date(2024, 11, 31, 12), dateSource: "modified", description: "" },
+  { id: "demo-1", previewUrl: "/studio/021.webp", originalName: "IMG_1024.jpg", takenAt: new Date(2025, 7, 14, 12), dateSource: "exif", description: "beach", camera: "Demo camera" },
+  { id: "demo-2", previewUrl: "/studio/023.webp", originalName: "IMG_1025.jpg", takenAt: new Date(2025, 7, 20, 12), dateSource: "exif", description: "beach", camera: "Demo camera" },
+  { id: "demo-3", previewUrl: "/studio/034.webp", originalName: "scan_0007.png", takenAt: new Date(2024, 11, 31, 12), dateSource: "modified", description: "" },
 ];
 
 // Same rules as backend/planner.py (see shared/naming-cases.json).

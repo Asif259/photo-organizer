@@ -2,6 +2,7 @@
 
 import { useRef, useState, type DragEvent } from "react";
 
+import { ImagePlus, FolderOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +40,7 @@ export function PhotoDropzone({ onFiles, disabled }: Props) {
 
   return (
     <div
-      role="region"
+      id="import" tabIndex={-1} role="region"
       aria-label="Photo drop zone"
       onDragOver={(event) => {
         event.preventDefault();
@@ -47,23 +48,23 @@ export function PhotoDropzone({ onFiles, disabled }: Props) {
       }}
       onDragLeave={() => setIsOver(false)}
       onDrop={handleDrop}
-      className={cn(
-        "flex flex-col items-center gap-3 rounded-xl border-2 border-dashed p-8 text-center transition-colors",
-        isOver ? "border-primary bg-primary/5" : "border-muted-foreground/30",
-      )}
+      className={cn("import-desk", isOver && "drag-active")}
     >
-      <p className="font-medium">Drag JPEG or PNG photos here</p>
-      <p className="text-sm text-muted-foreground">Files stay on your device.</p>
+      <div className="import-copy">
+      <h1>Photo workspace</h1>
+      <p>Drop your JPEG or PNG photos here to organize them into folders. Your files stay on this device.</p>
       {notice && <p role="status">{notice}</p>}
-      <div className="flex flex-wrap justify-center gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button disabled={disabled} type="button" onClick={() => photoInput.current?.click()}>
-          Choose photos
+          <ImagePlus aria-hidden="true"/>Choose photos
         </Button>
         <Button disabled={disabled} type="button" variant="outline" onClick={() => folderInput.current?.click()}>
-          Choose folder
+          <FolderOpen aria-hidden="true"/>Choose folder
         </Button>
       </div>
 
+      </div>
+      <div className="contact-sheet" aria-hidden="true"><div/><div/><div/></div>
       <input
         ref={photoInput}
         type="file"

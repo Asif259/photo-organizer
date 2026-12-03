@@ -9,9 +9,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
+      lang="en" data-type="software"
       className="h-full antialiased"
     >
+      <head><link rel="stylesheet" href="/studio/workspace.css" /></head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

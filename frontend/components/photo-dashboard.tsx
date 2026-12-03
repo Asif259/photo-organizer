@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
+import { Aperture, Images, SlidersHorizontal, PackageOpen } from "lucide-react";
 import { AdvancedReview } from "./advanced-review";
 import { PhotoCard } from "@/components/photo-card";
 import { PhotoDropzone } from "@/components/photo-dropzone";
@@ -302,20 +303,19 @@ export function PhotoDashboard() {
   const smartOn = organization !== "date";
 
   return (
-    <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-6xl flex-col gap-6 p-6">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">Photo Organizer</h1>
-        <span className="text-xs text-muted-foreground" aria-live="polite">
-          {BACKEND_LABELS[backend]}
-        </span>
+    <main className="studio mx-auto flex min-h-screen w-full min-w-0 max-w-6xl flex-col gap-5 px-4 pb-12 sm:px-8">
+      <a className="skip-link" href="#import">Skip to photo import</a>
+      <header className="studio-bar">
+        <div className="studio-brand"><Aperture aria-hidden="true" size={30}/> Photo Organizer</div>
+        <nav aria-label="Workspace"><a href="#import">Import</a><a href="#settings">Organize</a><a href="#export">Export</a></nav>
       </header>
 
       <PhotoDropzone onFiles={addFiles} disabled={isReading} />
 
-      <section aria-label="AI analysis" className="flex flex-col gap-3 rounded-lg border p-3">
+      <section id="settings" aria-label="AI analysis" className="flex flex-col gap-3 rounded-lg border p-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="mr-auto space-y-0.5">
-            <p className="text-sm font-medium">AI analysis (beta)</p>
+            <h2 className="panel-title"><SlidersHorizontal aria-hidden="true"/>Organization settings</h2>
             <p className="text-xs text-muted-foreground" aria-live="polite">
               {aiSupported === false
                 ? "Not available on this device. Organize by date or choose categories manually."
@@ -382,7 +382,8 @@ export function PhotoDashboard() {
         }}
       />}
 
-      <section aria-label="Actions" className="flex flex-wrap items-center gap-2">
+      <section id="export" aria-label="Actions" className="flex flex-wrap items-center gap-2">
+        <h2 className="panel-title w-full"><PackageOpen aria-hidden="true"/>Export collection</h2>
         <p className="mr-auto text-sm text-muted-foreground" aria-live="polite">
           {isReading ? "Reading metadata…" : countLabel}
           {hasInvalidDescription && " Fix the highlighted descriptions to organize."}
@@ -433,6 +434,7 @@ export function PhotoDashboard() {
         </p>
       )}
 
+      {planned.length > 0 && <h2 className="collection-title"><Images aria-hidden="true"/>{realItems.length ? "Your collection" : "Example collection"}</h2>}
       {planned.length > 0 && <PlanPreview photos={planned} smart={smartOn} />}
 
       {groups.map((group) => (
@@ -456,6 +458,7 @@ export function PhotoDashboard() {
         </section>
       ))}
       {planned.length > cardLimit && <Button variant="outline" onClick={() => setCardLimit(n => n + 48)}>Show more photo cards ({visible.length} of {planned.length})</Button>}
+      <footer className="studio-footer"><span aria-live="polite">{BACKEND_LABELS[backend]}</span><a href="/studio/credits.txt">Photograph credits</a></footer>
     </main>
   );
 }
