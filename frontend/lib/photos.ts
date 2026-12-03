@@ -96,7 +96,14 @@ export function formatDate(date: Date): string {
 // Code-point comparison, like Python's str ordering. localeCompare is locale-dependent
 // and would order "a.jpg" before "B.jpg", giving different NNN numbers than the backend.
 function compareCodePoints(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
+  const right = b[Symbol.iterator]();
+  for (const char of a) {
+    const next = right.next();
+    if (next.done) return 1;
+    const difference = char.codePointAt(0)! - next.value.codePointAt(0)!;
+    if (difference) return difference;
+  }
+  return right.next().done ? 0 : -1;
 }
 
 /** Folder for one photo. Smart modes use the AI folder unless the user chose one; no AI result means Needs Review. */
@@ -131,9 +138,10 @@ export function planPhotos(
     const year = item.takenAt.getFullYear();
     const month = String(item.takenAt.getMonth() + 1).padStart(2, "0");
     const monthKey = `${year}-${month}`;
-    const folder = applyRenames(folderFor(item, organization), renames);
-    const seq = (counts.get(folder) ?? 0) + 1;
-    counts.set(folder, seq);
+    const original = folderFor(item, organization);
+    const folder = organization === "date" ? original : applyRenames(original, renames);
+    const seq = (counts.get(folder.toLowerCase()) ?? 0) + 1;
+    counts.set(folder.toLowerCase(), seq);
 
     return {
       ...item,
@@ -148,7 +156,7 @@ export function groupByFolder(photos: PlannedPhoto[]): MonthGroup[] {
   const groups = new Map<string, MonthGroup>();
   for (const photo of photos) {
     if (!groups.has(photo.folder)) {
-      groups.set(photo.folder, { key: photo.folder.replace(/\W+/g, "-"), label: photo.folder, photos: [] });
+      groups.set(photo.folder, { key: encodeURIComponent(photo.folder), label: photo.folder, photos: [] });
     }
     groups.get(photo.folder)!.photos.push(photo);
   }

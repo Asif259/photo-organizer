@@ -25,7 +25,7 @@ def scan_photos(folder: Path) -> list[Path]:
     return sorted(
         path
         for path in folder.iterdir()
-        if path.is_file() and path.suffix.lower() in SUPPORTED_EXTENSIONS
+        if not path.is_symlink() and path.is_file() and path.suffix.lower() in SUPPORTED_EXTENSIONS
     )
 
 
@@ -33,12 +33,11 @@ def read_exif_date(path: Path) -> datetime | None:
     """Return the EXIF capture date, or None if missing or unreadable."""
     try:
         with Image.open(path) as image:
-            exif = image.getexif()
-    except (UnidentifiedImageError, OSError):
+            raw = image.getexif().get_ifd(EXIF_SUB_BLOCK_TAG).get(DATETIME_ORIGINAL_TAG)
+    except (UnidentifiedImageError, OSError, ValueError, SyntaxError):
         return None
 
-    raw = exif.get_ifd(EXIF_SUB_BLOCK_TAG).get(DATETIME_ORIGINAL_TAG)
-    if not raw:
+    if not isinstance(raw, str):
         return None
     try:
         return datetime.strptime(raw, EXIF_DATE_FORMAT)

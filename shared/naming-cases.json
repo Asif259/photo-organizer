@@ -13,8 +13,8 @@
   ],
   "ordering": {
     "_comment": "Photos with the same capture time are ordered by filename, by code point (uppercase before lowercase).",
-    "names": ["a.jpg", "B.jpg"],
-    "expected": ["B.jpg", "a.jpg"]
+    "names": ["a.jpg", "📷.jpg", "B.jpg", "Ａ.jpg"],
+    "expected": ["B.jpg", "a.jpg", "Ａ.jpg", "📷.jpg"]
   },
   "filenames": [
     { "year": 2025, "month": 8, "description": "Summer Trip", "seq": 1, "extension": ".JPG", "expected": "2025-08-summer-trip-001.jpg" },

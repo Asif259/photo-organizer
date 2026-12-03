@@ -12,12 +12,14 @@ The web app does the whole job in your browser: it reads capture dates, previews
   - Thumbnails, camera model, and an editable description for every photo.
   - A preview table of every change before anything is built.
   - Monthly grouping. Duplicate drops are skipped.
+  - Download a local JSON report of the current plan with original names, destinations, timestamps, date sources, camera, descriptions, detected tags and sizes. The ZIP and report use the same plan.
   - Download a ZIP of `YYYY/MM/<proposed name>`. Originals are read, never changed.
 - **AI analysis (beta, optional, runs in the browser)**
   - Suggests a short description from an image caption (Florence-2), a folder from scene scores (CLIP), and Solo / Duo / Group from person detection (DETR). Nothing is uploaded: the models run on your device in a Web Worker.
   - Organize by date, people first (Solo, Duo, Group, then scene), or scene first (e.g. `Beach/Group`). One folder per photo; other labels are kept as tags. Folders with no photos are never created.
   - Uncertain photos go to Needs Review. You can change any photo's category and description, and rename folders, before building the ZIP.
   - Manual categories and descriptions work without AI.
+- **Optional advanced review:** Compare similar shots and suggested picks, inspect blur and exposure measurements, split/merge/rename events, search by meaning, define custom categories and group by local GPS coordinates. Missing GPS stays explicit. Apply folders only after review. The existing CLIP worker supplies embeddings for search.
 - **Local tool (Python)**
   - `organize_cli.py` is a dry run by default. `--apply` copies; nothing is moved or renamed.
   - Never overwrites a file. Every copy is checksum-verified.
@@ -68,7 +70,7 @@ sample_photos/   local test images (git-ignored; never commit originals)
 
 ## Requirements
 
-- Node.js 24 or newer (uses the built-in test runner and `.mts` scripts)
+- Node.js 24.x (uses the built-in test runner and `.mts` scripts)
 - Python 3.13 (the version pinned in `backend/.python-version`)
 
 ## Installation
@@ -76,7 +78,7 @@ sample_photos/   local test images (git-ignored; never commit originals)
 ```bash
 # Frontend
 cd frontend
-npm install
+npm ci
 
 # Backend (optional for the web app, required for the CLI and API)
 cd ../backend
@@ -167,23 +169,39 @@ npm run build
 
 The browser flow was also checked end to end on a production build (`npm run build && npm run start`) with the backend stopped.
 
+## Demo and production checks
+
+1. Start the frontend. Choose the generated image at `frontend/tests/fixtures/capture.jpg` and a copy of a JPEG or PNG without EXIF. Compare their date-source labels.
+2. Select people-first, choose a manual category, rename its folder and edit a description. Download the JSON report, then organize and download the ZIP. Compare the paths. An edit invalidates the previous ZIP.
+3. With additional sample photos, open advanced review. Try a query such as “food photographs”, compare repeated shots, then apply an event or location grouping. Every input remains in the export.
+
+From `frontend/`, run the following after the unit checks above. The browser check starts and stops a local production server on port 3471. Set `SMOKE_PORT` to choose another port.
+
+```sh
+NEXT_PUBLIC_API_URL='' npm run build
+npx playwright-core install chromium
+npm run test:browser
+# Optional: include a local directory of sample JPEG copies for timing
+PHOTO_BENCH_DIR=eval/images npm run test:browser
+# Optional: includes real Florence and CLIP inference
+RUN_MODEL_TESTS=1 npm test
+```
+
+GitHub Actions runs Python tests, deterministic frontend tests, naming checks, lint, TypeScript, the production build and Chromium workflow tests. The generated fixture makes the checks reproducible without a personal photo library.
+
+## Network and offline use
+
+The first visit fetches the application. Metadata, advanced inspection and ZIP code load on demand. Keep the tab open and use the feature once while connected before relying on it offline. In production Chrome an initialized tab could rebuild the ZIP and run new CLIP queries offline. Fresh offline navigation and reopening the site are unsupported. Browser cache eviction can require downloading assets again.
+
+AI requires model and runtime downloads on first use. Search/custom labels load CLIP. Full analysis also loads Florence and DETR. Photos, embeddings and edits stay local to the session. ZIPs preserve the originals’ metadata, including GPS if present. JSON reports contain personal filenames and timestamps. Review either artifact before sharing it.
+
 ## Deployment
 
-**Frontend on Vercel (recommended first step).** The app does not need the backend, so deploy only the frontend.
+After approval, import the repository into Vercel using **Next.js**, root directory **frontend**, Node **24.x**, install command **npm ci**, and build command **npm run build**. Keep the default output directory and leave **NEXT_PUBLIC_API_URL** unset. The production build prerenders the dashboard. Browser workers handle AI, and the browser creates both exports. The local FastAPI service and Python CLI require no hosting for this release. [Next.js on Vercel](https://vercel.com/docs/frameworks/full-stack/nextjs) · [Supported Node.js versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)
 
-1. Push the repository to GitHub. A Hobby (free) Vercel account can only import repositories owned by your personal GitHub account, not by an organization.
-2. In Vercel, choose **Add New Project**, import the repository, and set **Root Directory** to `frontend`. Next.js is detected automatically.
-3. Leave `NEXT_PUBLIC_API_URL` empty for a frontend-only deploy. Click **Deploy**.
-4. Open the deployment URL and run a test with a few photos.
+Hobby is for eligible personal, non-commercial use. Vercel lists 100 GB of included fast data transfer, one concurrent build and a 45-minute limit per build. Hobby Git imports require an eligible repository owner. Model weights download from their upstream host. Check account eligibility and quotas at release time. [Hobby plan](https://vercel.com/docs/plans/hobby) · [Official limits](https://vercel.com/docs/limits)
 
-**Backend on Vercel (optional).** Deployed as a second Vercel project with **Root Directory** `backend`; `/health` is verified. Vercel's Python runtime supports FastAPI (entrypoint `app` in `main.py`, dependencies from `requirements.txt`, Python 3.13 pinned by `.python-version`). Limits on the free plan: function duration 300 seconds, 2 GB memory, 500 MB bundle. Known constraints for this app:
-
-- `sample_photos/` is git-ignored, so it is not deployed. `/api/photos` and `/api/plan` would return 500 unless `SAMPLE_DIR` points at bundled data. Only `/health` is useful as deployed.
-- Serverless cold starts add latency. The frontend treats a slow response as "unreachable" after 3 seconds and keeps working.
-- The deployed app imports and serves `/health` (Pillow included). `/api/photos` and `/api/plan` still need sample data and return 500 without it.
-- Vercel Deployment Protection, if enabled on the frontend project, shows a login page to anyone outside your Vercel team. Turn it off for Production if the app should be public.
-
-To connect them: set `CORS_ORIGINS` on the backend project to the frontend URL, set the frontend's `NEXT_PUBLIC_API_URL` to the backend URL, and redeploy the frontend (the variable is built in). The backend is never needed for photos, AI, or the ZIP.
+For the approved preview, repeat the demo over HTTPS, verify the report and ZIP, and check the Network panel for photo uploads or backend requests. Confirm access settings for the intended audience before approving production promotion.
 
 ## Limitations
 
@@ -207,7 +225,7 @@ To connect them: set `CORS_ORIGINS` on the backend project to the frontend URL, 
 - ZIP entry names come from generated names, not from the original filenames, so a crafted filename cannot write outside its folder.
 - Filenames and descriptions are rendered as text by React, not as HTML.
 - CORS allows only the configured origins.
-- AI analysis never sends photos anywhere. The only network requests it makes are downloads of public model files from huggingface.co.
+- AI analysis never sends photos anywhere. Model files come from Hugging Face and the inference runtime can fetch WebAssembly assets from jsDelivr.
 - Errors do not echo server paths.
 
 ## Learning notes

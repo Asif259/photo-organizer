@@ -16,7 +16,7 @@ const rows = manifest.filter((m) => splits.includes(m.split)).map((m) => {
 const n = rows.length, pct = (x, d) => (d ? ((100 * x) / d).toFixed(1) + "%" : "n/a");
 const mean = (a) => (a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(2) : "n/a");
 let ok = 0, auto = 0, wrongAuto = 0, review = 0; const perCat = {}; const maeAll = [], maeProm = []; const ms = [];
-for (const { m, result, all, detected } of rows) {
+for (const { m, result, detected } of rows) {
   const pred = result.primaryFolder; const good = pred === m.expected; if (good) ok++;
   if (result.needsReview) review++; else { auto++; if (!good) wrongAuto++; }
   perCat[m.expected] ??= { n: 0, ok: 0 }; perCat[m.expected].n++; if (good) perCat[m.expected].ok++;

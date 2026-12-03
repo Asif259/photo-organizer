@@ -93,7 +93,7 @@ def test_torn_or_malformed_log_lines_are_ignored(layout):
     assert len(read_log(log)) == 2
 
 
-def test_leftover_part_file_from_crash_is_cleaned_up(layout):
+def test_unowned_part_file_is_preserved(layout):
     source, dest = layout
     plan = build_plan(source, Path(), "trip")
     stale = dest / "2025/08/2025-08-trip-001.jpg.part"
@@ -103,7 +103,7 @@ def test_leftover_part_file_from_crash_is_cleaned_up(layout):
     results = apply_plan(plan, dest)
 
     assert results[0].status == "copied"
-    assert not stale.exists()
+    assert stale.read_bytes() == b"partial"
 
 
 def test_fallback_without_hard_links_keeps_no_overwrite(layout, monkeypatch):
@@ -159,3 +159,29 @@ def test_invalid_description_is_rejected_before_any_copy(layout):
         build_plan(source, Path(), "../escape")
 
     assert not dest.exists()
+
+
+def test_modified_copy_is_reported_on_resume(layout):
+    source, dest = layout
+    plan = build_plan(source, Path(), "")
+    apply_plan(plan, dest)
+    (dest / plan[0].destination).write_bytes(b"changed")
+    assert apply_plan(plan, dest)[0].status == "conflict"
+
+
+def test_concurrent_copies_leave_one_verified_destination(layout):
+    from concurrent.futures import ThreadPoolExecutor
+
+    source, dest = layout
+    target = dest / "out.jpg"
+
+    def copy():
+        try:
+            return organizer.copy_no_overwrite(source / "a.jpg", target)
+        except FileExistsError:
+            return "exists"
+
+    with ThreadPoolExecutor(2) as pool:
+        outcomes = list(pool.map(lambda _: copy(), range(2)))
+    assert sorted(outcomes) == sorted(["exists", sha256_file(source / "a.jpg")])
+    assert target.read_bytes() == (source / "a.jpg").read_bytes()

@@ -111,3 +111,13 @@ test("thresholds are a parameter, and the shipped defaults are the frozen values
   assert.equal(categorize(input).primaryFolder, "Needs Review"); // 0.25 < default 0.3
   assert.equal(categorize(input, "people-first", { ...DEFAULT_THRESHOLDS, sceneMin: 0.2 }).primaryFolder, "Food");
 });
+
+test("exact thresholds include a prominent person and deduplicate repeated scene prompts", () => {
+  const input = {
+    scenes: scenes("Others", SCENE_MIN, [["Others", 0.2]]),
+    people: nobody, persons: [{score: PERSON_SCORE, area: PERSON_MIN_AREA}],
+  };
+  const result = categorize(input, "scene-first");
+  assert.equal(result.primaryFolder, "Others/Solo");
+  assert.deepEqual(result.tags, ["Others","Solo"]);
+});

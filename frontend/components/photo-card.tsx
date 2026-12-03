@@ -30,6 +30,7 @@ export function PhotoCard({ photo, smart, aiFolder, folderOptions, onDescription
           // Blob URL from a local file, so next/image optimization does not apply.
           // eslint-disable-next-line @next/next/no-img-element
           <img
+            loading="lazy" decoding="async"
             src={photo.previewUrl}
             alt={photo.originalName}
             className="h-full w-full object-cover"

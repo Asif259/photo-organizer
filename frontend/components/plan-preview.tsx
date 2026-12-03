@@ -8,11 +8,11 @@ type Props = {
 /** Every change in one table, so nothing is applied that you have not seen. */
 export function PlanPreview({ photos, smart }: Props) {
   return (
-    <details className="rounded-xl border p-4" open>
+    <details className="min-w-0 rounded-xl border p-4" open>
       <summary className="cursor-pointer font-medium">
         Preview all changes ({photos.length})
       </summary>
-      <div className="mt-3 overflow-x-auto">
+      <div role="region" aria-label="Planned photo changes" tabIndex={0} className="mt-3 overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="text-muted-foreground">
             <tr>

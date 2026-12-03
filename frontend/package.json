@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "check:naming": "node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON scripts/check-naming.mts",
-    "test": "node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/*.test.mts\""
+    "test": "node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/*.test.mts\"",
+    "test:browser": "node scripts/production-smoke.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -31,7 +32,11 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "playwright-core": "1.65.2",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

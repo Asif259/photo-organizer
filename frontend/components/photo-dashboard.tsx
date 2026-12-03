@@ -18,12 +18,14 @@ import {
   SMART_FOLDERS,
   describeError,
   fileKey,
+  folderFor,
   groupByFolder,
   groupByMonth,
   planPhotos,
   type Organization,
   type PhotoItem,
 } from "@/lib/photos";
+import { validDestination, validFolder, organizationReport } from "@/lib/export";
 import { buildOrganizedZip } from "@/lib/zip";
 
 type Zip = { items: PhotoItem[]; blob: Blob; organization: Organization; renames: Record<string, string> };
@@ -96,27 +98,32 @@ export function PhotoDashboard() {
   }, []);
 
   const planned = useMemo(() => planPhotos(items, organization, renames), [items, organization, renames]);
+  const [cardLimit, setCardLimit] = useState(48);
+  const visible = useMemo(() => planned.slice(0, cardLimit), [planned, cardLimit]);
   const groups = useMemo(
-    () => (organization === "date" ? groupByMonth(planned) : groupByFolder(planned)),
-    [planned, organization],
+    () => (organization === "date" ? groupByMonth(visible) : groupByFolder(visible)),
+    [visible, organization],
   );
   // Folder segments currently in use, so the user can rename them.
   const folderNames = useMemo(
-    () => [...new Set(planned.flatMap((photo) => photo.folder.split("/")))],
-    [planned],
+    () => [...new Set(items.flatMap((photo) => folderFor(photo, organization).split("/")))],
+    [items, organization],
   );
 
   const realItems = items.filter((item) => item.file);
   const totalBytes = realItems.reduce((sum, item) => sum + (item.file?.size ?? 0), 0);
   const isLarge = realItems.length > LARGE_COUNT || totalBytes > LARGE_BYTES;
   const hasInvalidDescription = items.some((item) => describeError(item.description) !== null);
-  const reviewCount = planned.filter((photo) => photo.folder.startsWith("Needs Review")).length;
+  const reviewCount = items.filter((photo) => folderFor(photo, organization) === "Needs Review").length;
 
   // The ZIP is valid only for the exact list, organization and renames it was built from.
   const zipIsCurrent =
     zip !== null && zip.items === items && zip.organization === organization && zip.renames === renames;
+  const invalidRename = organization !== "date" && folderNames.some(key => Object.hasOwn(renames,key) && !!renames[key].trim() && !validFolder(renames[key].trim()));
   const canOrganize =
-    items.length > 0 && items.every((item) => item.file) && !hasInvalidDescription;
+    items.length > 0 && items.every((item) => item.file) && !hasInvalidDescription &&
+    planned.every(validDestination) &&
+    !invalidRename;
 
   // Every change that affects the output makes the ZIP stale. Drop its Blob so the memory is freed.
   function replaceItems(update: (prev: PhotoItem[]) => PhotoItem[]) {
@@ -193,7 +200,7 @@ export function PhotoDashboard() {
   // The description is filled from the caption unless the user typed one.
   // The models load on the first photo and stay loaded (inside the worker) for the rest.
   async function analyzeAll() {
-    const targets = items.filter((item) => item.file);
+    const targets = items.filter((item) => item.file && !item.analysis);
     if (targets.length === 0) return;
 
     stopRequested.current = false;
@@ -212,6 +219,7 @@ export function PhotoDashboard() {
           if (stopRequested.current) break;
           try {
             const analysis = await analyzePhoto(item.file!, (model, percent) => setModelProgress({ model, percent }));
+            setModelProgress(null);
             const suggested = captionToDescription(analysis.caption);
             // Re-check "manual" at write time: the user may have typed while the models were running.
             replaceItems((prev) =>
@@ -252,6 +260,8 @@ export function PhotoDashboard() {
     stopRequested.current = true;
     previewUrls.current.forEach((url) => URL.revokeObjectURL(url));
     previewUrls.current = [];
+    setCardLimit(48);
+    setRenames({});
     replaceItems(() => []);
     setError(null);
     setNotice(null);
@@ -272,12 +282,11 @@ export function PhotoDashboard() {
     }
   }
 
-  function download() {
-    if (!zip || !zipIsCurrent) return;
-    const url = URL.createObjectURL(zip.blob);
+  function download(blob: Blob, filename: string) {
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "photo-organized.zip";
+    link.download = filename;
     document.body.appendChild(link); // Firefox ignores clicks on detached links
     link.click();
     link.remove();
@@ -293,7 +302,7 @@ export function PhotoDashboard() {
   const smartOn = organization !== "date";
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 p-6">
+    <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-6xl flex-col gap-6 p-6">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">Photo Organizer</h1>
         <span className="text-xs text-muted-foreground" aria-live="polite">
@@ -301,7 +310,7 @@ export function PhotoDashboard() {
         </span>
       </header>
 
-      <PhotoDropzone onFiles={addFiles} />
+      <PhotoDropzone onFiles={addFiles} disabled={isReading} />
 
       <section aria-label="AI analysis" className="flex flex-col gap-3 rounded-lg border p-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -330,7 +339,7 @@ export function PhotoDashboard() {
             <Button
               variant="outline"
               onClick={analyzeAll}
-              disabled={!aiSupported || realItems.length === 0}
+              disabled={!aiSupported || !realItems.some(p => !p.analysis)}
             >
               Analyze photos with AI
             </Button>
@@ -344,7 +353,7 @@ export function PhotoDashboard() {
             id="organization"
             value={organization}
             onChange={(event) => setOrganization(event.target.value as Organization)}
-            className="rounded-md border bg-background px-2 py-1"
+            className="max-w-full rounded-md border bg-background px-2 py-1"
           >
             {(Object.keys(ORGANIZATION_LABELS) as Organization[]).map((mode) => (
               <option key={mode} value={mode}>
@@ -365,7 +374,7 @@ export function PhotoDashboard() {
         </p>
       )}
 
-      {realItems.length > 0 && <AdvancedReview key={realItems.map(p => p.id).join(",")} items={realItems} aiRunning={aiRunning}
+      {realItems.length > 0 && <AdvancedReview key={realItems.map(p => p.id).join(",")} items={realItems} aiRunning={aiRunning || !aiSupported}
         onCategories={names => { setCustomFolders(prev => [...new Set([...prev, ...names])]); setOrganization("people-first"); }}
         onFolders={folders => {
           replaceItems(prev => prev.map(p => folders.has(p.id) ? { ...p, folderOverride: folders.get(p.id) } : p));
@@ -378,15 +387,16 @@ export function PhotoDashboard() {
           {isReading ? "Reading metadata…" : countLabel}
           {hasInvalidDescription && " Fix the highlighted descriptions to organize."}
         </p>
-        <Button variant="outline" onClick={clearAll} disabled={items.length === 0}>
+        <Button variant="outline" onClick={clearAll} disabled={isReading || items.length === 0}>
           Clear
         </Button>
         <Button onClick={organize} disabled={!canOrganize || isBuilding}>
           {isBuilding ? "Organizing…" : "Organize"}
         </Button>
-        <Button onClick={download} disabled={!zipIsCurrent}>
+        <Button onClick={() => zip && zipIsCurrent && download(zip.blob, "photo-organized.zip")} disabled={!zipIsCurrent}>
           Download ZIP
         </Button>
+        <Button variant="outline" disabled={!canOrganize} onClick={() => download(organizationReport(planned), "photo-report.json")}>Download JSON report</Button>
       </section>
 
       {smartOn && folderNames.length > 0 && (
@@ -398,6 +408,7 @@ export function PhotoDashboard() {
               <input
                 aria-label={`Rename folder ${segment}`}
                 value={Object.hasOwn(renames, segment) ? renames[segment] : ""}
+                aria-invalid={Object.hasOwn(renames, segment) && !!renames[segment].trim() && !validFolder(renames[segment].trim())}
                 placeholder={segment}
                 maxLength={40}
                 onChange={(event) => setRename(segment, event.target.value)}
@@ -408,6 +419,7 @@ export function PhotoDashboard() {
         </section>
       )}
 
+      {invalidRename && <p role="alert">Use a short folder name with letters, digits, spaces or hyphens. Reserved device names are unavailable.</p>}
       {isLarge && (
         <p role="status" className="rounded-lg bg-muted p-3 text-sm">
           This is a large collection. The browser builds the ZIP in memory, which may be slow or fail.
@@ -443,6 +455,7 @@ export function PhotoDashboard() {
           </div>
         </section>
       ))}
+      {planned.length > cardLimit && <Button variant="outline" onClick={() => setCardLimit(n => n + 48)}>Show more photo cards ({visible.length} of {planned.length})</Button>}
     </main>
   );
 }

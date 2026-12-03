@@ -16,10 +16,12 @@ const IMAGE_TYPES: Record<string, string> = { ".jpg": "image/jpeg", ".jpeg": "im
 
 test("ZIP round-trip: every sample photo lands at its planned path with identical bytes", async () => {
   const names = readdirSync(sampleDir).filter((n) => IMAGE_TYPES[extname(n).toLowerCase()]);
-  assert.ok(names.length > 0, `no sample images in ${sampleDir}; add some and rerun`);
+  const fixtureOnly = names.length === 0;
+  if (fixtureOnly) names.push("capture.jpg");
+  const bytesFor = (name: string) => readFileSync(join(fixtureOnly ? join(here, "fixtures") : sampleDir, name));
 
   const items: PhotoItem[] = names.map((name, i) => {
-    const bytes = readFileSync(join(sampleDir, name));
+    const bytes = bytesFor(name);
     const file = new File([bytes], name, { type: IMAGE_TYPES[extname(name).toLowerCase()] });
     // Use the file's modification time; the browser fallback is exactly this.
     return {
@@ -42,7 +44,7 @@ test("ZIP round-trip: every sample photo lands at its planned path with identica
 
   for (const photo of planned) {
     const inZip = await zip.file(`${photo.folder}/${photo.proposedName}`)!.async("nodebuffer");
-    const original = readFileSync(join(sampleDir, photo.originalName));
+    const original = bytesFor(photo.originalName);
     assert.ok(inZip.equals(original), `bytes differ for ${photo.originalName}`);
   }
 });

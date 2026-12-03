@@ -26,6 +26,8 @@ async function readFeatures(file: File) {
   return { gps, features };
 }
 
+let scratch: CanvasRenderingContext2D | null = null;
+
 async function thumbnail(file: File) {
   const bitmap = await createImageBitmap(file, {
     resizeWidth: 72,
@@ -33,9 +35,12 @@ async function thumbnail(file: File) {
     resizeQuality: "high",
   });
   try {
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 72;
-    const ctx = canvas.getContext("2d");
+    if (!scratch) {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 72;
+      scratch = canvas.getContext("2d", { willReadFrequently: true });
+    }
+    const ctx = scratch;
     if (!ctx) throw new Error("Canvas unavailable");
     ctx.fillStyle = "white";
     ctx.fillRect(0, 0, 72, 72);

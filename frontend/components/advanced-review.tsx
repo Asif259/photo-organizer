@@ -14,7 +14,8 @@ import {
 } from "../lib/advanced";
 import { inspectPhoto } from "../lib/inspect-photo";
 import { AnalysisError, embed } from "../lib/ai/analyzer";
-import { describeError, type PhotoItem } from "../lib/photos";
+import { validFolder } from "../lib/export";
+import { type PhotoItem } from "../lib/photos";
 
 const imageVectors = new WeakMap<File, number[]>();
 
@@ -42,7 +43,7 @@ function Preview({ shot }: { shot: Shot }) {
   return (
     <figure className="w-44">
       <picture>
-        <img
+        <img loading="lazy" decoding="async"
           className="h-32 w-full rounded object-contain"
           src={shot.previewUrl}
           alt={shot.originalName}
@@ -120,7 +121,7 @@ export function AdvancedReview({
   const validCategories =
     categories.length > 0 &&
     categories.length <= 20 &&
-    categories.every((c) => !describeError(c));
+    categories.every(validFolder);
   async function semantic(custom: boolean) {
     if (custom && !validCategories) {
       setStatus(
@@ -226,7 +227,7 @@ export function AdvancedReview({
       <p>For content-based event names, run AI analysis or enter descriptions before finding events. Adding photos starts a new review. Applied folders stay with each photo.</p>
       <Button
         variant="outline"
-        disabled={busy || !!shots.length}
+        className="h-auto max-w-full whitespace-normal" disabled={busy || !!shots.length}
         onClick={scan}
       >
         Find similar shots, events and locations
@@ -331,7 +332,7 @@ export function AdvancedReview({
             </Button>
             <Button
               disabled={
-                albums.some((a) => !a.name.trim() || describeError(a.name)) ||
+                albums.some((a) => !a.name.trim() || !validFolder(a.name.trim())) ||
                 new Set(albums.map((a) => a.name.trim().toLowerCase())).size !==
                   albums.length
               }
@@ -391,7 +392,7 @@ export function AdvancedReview({
         </>
       )}
       <form
-        className="flex gap-2"
+        className="flex flex-col gap-2 sm:flex-row"
         onSubmit={(e) => {
           e.preventDefault();
           void semantic(false);
@@ -412,7 +413,7 @@ export function AdvancedReview({
         </Button>
       </form>
       <form
-        className="flex gap-2"
+        className="flex flex-col gap-2 sm:flex-row"
         onSubmit={(e) => {
           e.preventDefault();
           void semantic(true);

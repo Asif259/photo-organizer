@@ -315,3 +315,12 @@ Short notes on concepts we meet while building. One entry per concept: what it i
 **Try it:** Compare a sharp shot with a blurred copy, then search for their subject. Their quality scores can differ while their semantic rankings stay close.
 
 **Reading the timing:** Model loading, image decoding, inference, vector comparison and displaying results are separate costs. The four-photo CPU check measured 221 ms for decoding and inference after loading CLIP. With both sides already cached, ranking alone averaged 0.006 ms. The browser click-to-result measurements in PROJECT_STATUS.md include interface and worker overhead.
+
+## Stage 4 · Production readiness
+
+- **Export boundaries.** A preview is editable UI. At archive creation, validate every destination and detect duplicate paths, including case differences. Using the same planned rows for the JSON report and ZIP lets someone check what each original became.
+- **Memory and latency.** Browser image decoding, JavaScript objects, worker model memory and ZIP buffers use different memory pools. The 501-photo test measured the renderer’s JavaScript heap only. Rendering 48 cards initially and loading thumbnails lazily limits interactive work while the full plan remains exportable.
+- **Offline behavior.** Model weights, the runtime, application chunks and in-memory photo vectors have different lifetimes. Disconnect after warming each path and try an edit, a fresh search and an export. A warm tab succeeding establishes a narrower guarantee than a fresh offline launch.
+- **Failure isolation.** Simulate a worker startup failure to exercise recovery consistently in CI. Run separate tests with actual models to verify inference. Compare original and exported bytes to check that recovery preserved the photos.
+- **Safe recovery.** A private, exclusively created temporary file belongs to one copy operation. A journal checksum lets a retry distinguish an intact copy from a destination or source that changed. Conflicts are reported for review.
+- **Hosting and privacy.** Prerendered pages can deliver an interactive organizer whose inputs and inference remain local. Test that property by observing outgoing requests during a real workflow. An uploaded deployment, a local build and a hosted CI run are three different checks.

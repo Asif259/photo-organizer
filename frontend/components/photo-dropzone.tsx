@@ -11,17 +11,22 @@ const ACCEPTED_TYPES = ["image/jpeg", "image/png"];
 const FOLDER_PICKER = { webkitdirectory: "" } as Record<string, string>;
 
 type Props = {
+  disabled: boolean;
   onFiles: (files: File[]) => void;
 };
 
-export function PhotoDropzone({ onFiles }: Props) {
+export function PhotoDropzone({ onFiles, disabled }: Props) {
   const photoInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
   const [isOver, setIsOver] = useState(false);
 
+  const [notice, setNotice] = useState("");
+
   function take(list: FileList | null, input: HTMLInputElement | null) {
-    if (!list) return;
-    onFiles(Array.from(list).filter((file) => ACCEPTED_TYPES.includes(file.type)));
+    if (!list || disabled) return;
+    const accepted = Array.from(list).filter(file => /\.(jpe?g|png)$/i.test(file.name) && (!file.type || ACCEPTED_TYPES.includes(file.type)));
+    setNotice(accepted.length < list.length ? "Skipped unsupported files. Choose JPEG or PNG photos." : "");
+    onFiles(accepted);
     // Reset so picking the same files again still fires onChange.
     if (input) input.value = "";
   }
@@ -49,11 +54,12 @@ export function PhotoDropzone({ onFiles }: Props) {
     >
       <p className="font-medium">Drag JPEG or PNG photos here</p>
       <p className="text-sm text-muted-foreground">Files stay on your device.</p>
+      {notice && <p role="status">{notice}</p>}
       <div className="flex flex-wrap justify-center gap-2">
-        <Button type="button" onClick={() => photoInput.current?.click()}>
+        <Button disabled={disabled} type="button" onClick={() => photoInput.current?.click()}>
           Choose photos
         </Button>
-        <Button type="button" variant="outline" onClick={() => folderInput.current?.click()}>
+        <Button disabled={disabled} type="button" variant="outline" onClick={() => folderInput.current?.click()}>
           Choose folder
         </Button>
       </div>

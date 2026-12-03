@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import shutil
+import tempfile
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -49,12 +50,11 @@ def _copy_exclusive(source: Path, destination: Path) -> None:
 def copy_no_overwrite(source: Path, destination: Path) -> str:
     """Copy source to destination. Fails if destination exists. Returns the sha256 of what was written."""
     destination.parent.mkdir(parents=True, exist_ok=True)
-    temp = destination.with_name(destination.name + ".part")
-    temp.unlink(missing_ok=True)  # leftover from an earlier crash; safe to remove, we made it
-
+    fd, name = tempfile.mkstemp(dir=destination.parent, suffix=".part")
+    temp = Path(name)
     digest = hashlib.sha256()
     try:
-        with source.open("rb") as src, temp.open("xb") as dst:
+        with os.fdopen(fd, "wb") as dst, source.open("rb") as src:
             for chunk in iter(lambda: src.read(CHUNK_SIZE), b""):
                 digest.update(chunk)
                 dst.write(chunk)
@@ -105,6 +105,13 @@ def apply_plan(plan: list[PlannedMove], dest_root: Path) -> list[ApplyResult]:
     """
     dest_root.mkdir(parents=True, exist_ok=True)
     log_path = dest_root / LOG_NAME
+    if log_path.is_symlink() or (log_path.exists() and (not log_path.is_file() or log_path.stat().st_nlink != 1)):
+        raise PlanConflictError("Recovery log must be a regular, unlinked file.")
+    root = dest_root.resolve()
+    for move in plan:
+        target = dest_root / move.destination
+        if move.destination.is_absolute() or ".." in move.destination.parts or not target.resolve().is_relative_to(root):
+            raise PlanConflictError("Planned destination is outside the output folder.")
     records = read_log(log_path)
 
     clashes = [
@@ -124,7 +131,13 @@ def apply_plan(plan: list[PlannedMove], dest_root: Path) -> list[ApplyResult]:
         target = dest_root / move.destination
 
         if key in records and target.exists():
-            results.append(ApplyResult(move.source, target, "already_done"))
+            try:
+                digest = records[key].get("sha256")
+                matches = digest == sha256_file(target) == sha256_file(move.source)
+                status = "already_done" if matches else "conflict"
+                results.append(ApplyResult(move.source, target, status, "" if matches else "checksum changed"))
+            except OSError as error:
+                results.append(ApplyResult(move.source, target, "error", str(error)))
             continue
         if target.exists():
             # Never overwrite a file this log does not explain.

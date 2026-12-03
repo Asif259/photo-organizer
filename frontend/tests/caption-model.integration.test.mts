@@ -19,7 +19,7 @@ test(
   { skip: process.env.RUN_MODEL_TESTS !== "1" && "set RUN_MODEL_TESTS=1 to run the model" },
   async () => {
     // Named file: sample_photos/ also holds deliberately corrupt images.
-    const sample = join(sampleDir, "sample_01.jpg");
+    const sample = existsSync(join(sampleDir, "sample_01.jpg")) ? join(sampleDir, "sample_01.jpg") : join(here, "fixtures/capture.jpg");
     assert.ok(existsSync(sample), `missing ${sample}`);
 
     const captioner = await loadCaptioner();
