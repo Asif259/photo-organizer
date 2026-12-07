@@ -5,7 +5,6 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import {
   clusters,
-  cosine,
   distanceKm,
   events,
   similar,
@@ -13,24 +12,19 @@ import {
   type GPS,
 } from "../lib/advanced";
 import { inspectPhoto } from "../lib/inspect-photo";
-import { AnalysisError, embed } from "../lib/ai/analyzer";
 import { validFolder } from "../lib/export";
 import { type PhotoItem } from "../lib/photos";
-
-const imageVectors = new WeakMap<File, number[]>();
 
 type Shot = PhotoItem & { gps?: GPS; features?: Features };
 type Album = { name: string; ids: string[] };
 type Props = {
   items: PhotoItem[];
-  onCategories: (names: string[]) => void;
   onFolders: (folders: Map<string, string>) => void;
-  aiRunning: boolean;
 };
 function suggestedName(group: Shot[]) {
   const counts = new Map<string, number>();
   for (const photo of group) {
-    const label = photo.description || photo.analysis?.tags[0];
+    const label = photo.description;
     if (label) counts.set(label, (counts.get(label) ?? 0) + 1);
   }
   const content = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "Event";
@@ -56,21 +50,12 @@ function Preview({ shot }: { shot: Shot }) {
 export function AdvancedReview({
   items,
   onFolders,
-  onCategories,
-  aiRunning,
 }: Props) {
   const [shots, setShots] = useState<Shot[]>([]);
   const [albums, setAlbums] = useState<Album[]>([]);
   const [selection, setSelection] = useState<string[]>([]);
-  const [query, setQuery] = useState("");
-  const [labels, setLabels] = useState("");
-  const [hits, setHits] = useState<
-    { id: string; score: number; label: string }[]
-  >([]);
-  const [classified, setClassified] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
-  const texts = useRef(new Map<string, number[]>());
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -110,82 +95,6 @@ export function AdvancedReview({
     );
     setBusy(false);
   }
-  const categories = [
-    ...new Set(
-      labels
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
-    ),
-  ];
-  const validCategories =
-    categories.length > 0 &&
-    categories.length <= 20 &&
-    categories.every(validFolder);
-  async function semantic(custom: boolean) {
-    if (custom && !validCategories) {
-      setStatus(
-        "Enter 1–20 comma-separated category names, using the filename description rules.",
-      );
-      return;
-    }
-    const prompts = custom
-      ? [...categories.map((c) => "a photo of " + c), "an unrelated photograph"]
-      : [query.trim()];
-    if (!prompts[0]) return;
-    setBusy(true);
-    setHits([]);
-    let failed = 0;
-    const results = [];
-    try {
-      for (const [i, photo] of items.entries()) {
-        if (!alive.current) return;
-        setStatus(`Comparing with CLIP · ${i + 1}/${items.length}`);
-        let image = photo.analysis?.embedding ?? imageVectors.get(photo.file!);
-        const missing = prompts.filter((p) => !texts.current.has(p));
-        if (!image || missing.length) {
-          try {
-            const vectors = await embed(
-              photo.file!,
-              missing.length ? missing : [prompts[0]],
-              (percent) => setStatus(`Loading CLIP · ${percent}%`),
-            );
-            image = vectors.image;
-            imageVectors.set(photo.file!, image);
-            missing.forEach((p, j) => texts.current.set(p, vectors.texts[j]));
-          } catch (error) {
-            if (error instanceof AnalysisError && !error.fatal) {
-              failed++;
-              continue;
-            }
-            throw error;
-          }
-        }
-        const scores = prompts.map((p) =>
-          cosine(image!, texts.current.get(p)!),
-        );
-        const score = Math.max(...scores);
-        const index = scores.indexOf(score);
-        if (!custom || index < categories.length)
-          results.push({
-            id: photo.id,
-            score,
-            label: custom ? categories[index] : "",
-          });
-      }
-      setHits(results.sort((a, b) => b.score - a.score));
-      setClassified(custom);
-      setStatus(
-        `${results.length} results, ranked by cosine similarity. ${failed} unreadable.`,
-      );
-    } catch {
-      setStatus(
-        "CLIP could not run. Manual folders and the basic organizer are available.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
   const groups = useMemo(
     () =>
       clusters(
@@ -224,7 +133,7 @@ export function AdvancedReview({
       className="space-y-4 rounded-lg border p-4 text-sm"
     >
       <h2 className="text-lg font-semibold">Advanced photo review</h2>
-      <p>For content-based event names, run AI analysis or enter descriptions before finding events. Adding photos starts a new review. Applied folders stay with each photo.</p>
+      <p>For content-based event names, sort with AI or enter descriptions before finding events. Adding photos starts a new review. Applied folders stay with each photo.</p>
       <Button
         variant="outline"
         className="h-auto max-w-full whitespace-normal" disabled={busy || !!shots.length}
@@ -389,83 +298,6 @@ export function AdvancedReview({
               Use location folders
             </Button>
           </details>
-        </>
-      )}
-      <form
-        className="flex flex-col gap-2 sm:flex-row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void semantic(false);
-        }}
-      >
-        <Input
-          aria-label="Search photos by meaning"
-          placeholder="Group photos at the beach"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setHits([]);
-          }}
-          disabled={busy}
-        />
-        <Button type="submit" disabled={busy || aiRunning || !query.trim()}>
-          Search photos
-        </Button>
-      </form>
-      <form
-        className="flex flex-col gap-2 sm:flex-row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void semantic(true);
-        }}
-      >
-        <Input
-          aria-label="Custom category names"
-          placeholder="Custom folders, e.g. Wildlife, Street art"
-          value={labels}
-          onChange={(e) => {
-            setLabels(e.target.value);
-            setHits([]);
-          }}
-          disabled={busy}
-        />
-        <Button type="submit" disabled={busy || aiRunning || !labels.trim()}>
-          Suggest categories
-        </Button>
-      </form>
-      <Button
-        variant="outline"
-        disabled={!validCategories || busy}
-        onClick={() => {
-          onCategories(categories);
-          setStatus("Categories are available in each photo’s folder menu.");
-        }}
-      >
-        Use categories manually
-      </Button>
-      <p>
-        Search and category suggestions load CLIP on first use. Review the
-        results before applying folders.
-      </p>
-      {!!hits.length && (
-        <>
-          <div className="flex flex-wrap gap-3">
-            {hits.map((h) => (
-              <div key={h.id}>
-                <Preview shot={items.find((p) => p.id === h.id)!} />
-                {h.label} · {h.score.toFixed(3)}
-              </div>
-            ))}
-          </div>
-          {classified && (
-            <Button
-              onClick={() =>
-                onFolders(new Map(hits.map((h) => [h.id, h.label])))
-              }
-            >
-              Apply suggested folders
-            </Button>
-          )}
         </>
       )}
     </section>

@@ -6,7 +6,6 @@ import {
   events,
   distanceKm,
   clusters,
-  cosine,
 } from "../lib/advanced.ts";
 
 function thumbnail(pixel: (x: number, y: number) => number) {
@@ -62,14 +61,11 @@ test("event boundaries use elapsed time, visual continuity and available GPS", (
   );
 });
 
-test("GPS distance handles the date line, and search compares direction independent of scale", () => {
+test("GPS distance handles the date line", () => {
   assert.ok(
     distanceKm(
       { latitude: 0, longitude: 179.999 },
       { latitude: 0, longitude: -179.999 },
     ) < 1,
   );
-  assert.equal(cosine([1, 0], [10, 0]), 1);
-  assert.equal(cosine([1, 0], [0, 1]), 0);
-  assert.equal(cosine([1, 0], [-1, 0]), -1);
 });

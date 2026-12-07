@@ -32,7 +32,7 @@ export function organizationReport(photos: PlannedPhoto[]) {
           dateSource: photo.dateSource,
           camera: photo.camera,
           description: photo.description,
-          tags: photo.analysis?.tags ?? [],
+          aiProvider: photo.analysis?.provider,
           bytes: photo.file?.size,
         })),
         null,

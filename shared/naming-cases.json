@@ -19,5 +19,16 @@
   "filenames": [
     { "year": 2025, "month": 8, "description": "Summer Trip", "seq": 1, "extension": ".JPG", "expected": "2025-08-summer-trip-001.jpg" },
     { "year": 2024, "month": 12, "description": "", "seq": 12, "extension": ".png", "expected": "2024-12-photo-012.png" }
+  ],
+  "patterns": [
+    {"input": "{year}-{month}-{description}-{seq}", "valid": true},
+    {"input": "{folder}-{day}-{seq}", "valid": true},
+    {"input": "trip-{seq}", "valid": true},
+    {"input": "{description}", "valid": false},
+    {"input": "{seq}-{seq}", "valid": false},
+    {"input": "{year}/{seq}", "valid": false},
+    {"input": "{camera}-{seq}", "valid": false},
+    {"input": "a b-{seq}", "valid": false},
+    {"input": "", "valid": false}
   ]
 }

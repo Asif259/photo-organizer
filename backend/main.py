@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
+from ai import router as ai_router
 from photos import get_photo_date, scan_photos
 from planner import build_plan
 from schemas import PhotoInfo, PlanItem, PlanRequest, PlanResponse
@@ -21,9 +22,12 @@ SAMPLE_DIR = Path(os.environ.get("SAMPLE_DIR", Path(__file__).resolve().parent.p
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["Content-Type"],
 )
+
+
+app.include_router(ai_router(CORS_ORIGINS))
 
 
 def get_sample_dir() -> Path:

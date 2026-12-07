@@ -47,11 +47,8 @@ try {
   });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await ctx.addInitScript(() => {
-    window.Worker = undefined;
-  });
   await page.goto(base);
-  await page.getByText(/Not available on this device/).waitFor();
+  await page.getByText(/AI sorting needs the local backend/).waitFor();
   const bytes = await readFile("tests/fixtures/capture.jpg");
   const png = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jv0kAAAAASUVORK5CYII=",
@@ -91,7 +88,8 @@ try {
   await page.getByText("Fixture camera", { exact: true }).waitFor();
   await page.locator("input[id^=description-]").last().scrollIntoViewIfNeeded();
   await page.getByText(/file may be corrupted/i).waitFor();
-  await page.locator("#organization").selectOption("people-first");
+  await page.locator("#organization").selectOption("ai");
+  await page.locator("#ai-folders").fill("Solo");
   await page.locator("select[id^=folder-]").first().selectOption("Solo");
   await page
     .getByLabel("Rename folder Solo", { exact: true })
@@ -160,95 +158,6 @@ try {
   console.log(
     "Mobile workflow, metadata, duplicates, manual correction, integrity, privacy and warm offline ZIP passed.",
   );
-
-  // Fail the worker startup boundary deterministically, without a multi-hundred-MB network dependency.
-  const fail = await browser.newPage();
-  await fail.addInitScript(() => {
-    window.Worker = class {
-      constructor() {
-        queueMicrotask(() => this.onerror?.());
-      }
-      postMessage() {}
-      terminate() {}
-    };
-  });
-  await fail.goto(base);
-  await fail.locator("input[type=file]").first().setInputFiles([fixtures[0]]);
-  await fail.getByRole("button", { name: "Analyze photos with AI" }).click();
-  await fail
-    .getByRole("alert")
-    .filter({ hasText: /manually/ })
-    .waitFor();
-  await fail.getByRole("button", { name: "Organize", exact: true }).click();
-  await fail.waitForFunction(() =>
-    Array.from(document.querySelectorAll("button")).some(
-      (b) => b.textContent === "Download ZIP" && !b.disabled,
-    ),
-  );
-  await fail.close();
-
-  // Count requests at the worker boundary. Real model scores are covered by the opt-in integration tests.
-  const cached = await browser.newPage();
-  await cached.addInitScript(() => {
-    window.modelCalls = { analyze: 0, vectors: 0 };
-    window.Worker = class {
-      postMessage(request) {
-        window.modelCalls[request.type]++;
-        const result =
-          request.type === "analyze"
-            ? {
-                type: "result",
-                analysis: {
-                  caption: "a photo of food",
-                  embedding: [1, 0],
-                  tags: ["Food"],
-                  primaryByMode: {
-                    "people-first": "Food",
-                    "scene-first": "Food",
-                  },
-                  needsReview: false,
-                  prominentPeople: 0,
-                },
-              }
-            : {
-                type: "vectors",
-                vectors: {
-                  image: [1, 0],
-                  texts: request.prompts.map(() => [1, 0]),
-                },
-              };
-        queueMicrotask(() =>
-          this.onmessage({ data: { id: request.id, ...result } }),
-        );
-      }
-      terminate() {}
-    };
-  });
-  await cached.goto(base);
-  await cached
-    .locator("input[type=file]")
-    .first()
-    .setInputFiles(fixtures.slice(0, 2));
-  await cached.getByRole("button", { name: "Analyze photos with AI" }).click();
-  await cached.getByText("AI caption:", { exact: false }).first().waitFor();
-  await cached.waitForFunction(() => window.modelCalls.analyze === 2);
-  const review = cached.getByRole("region", { name: "Advanced photo review" });
-  await review.getByLabel("Search photos by meaning").fill("food photographs");
-  for (let attempt = 0; attempt < 2; attempt++) {
-    await review.getByRole("button", { name: "Search photos" }).click();
-    await review.getByText(/2 results, ranked/).waitFor();
-  }
-  assert.deepEqual(await cached.evaluate(() => window.modelCalls), {
-    analyze: 2,
-    vectors: 1,
-  });
-  assert.equal(
-    await cached
-      .getByRole("button", { name: "Analyze photos with AI" })
-      .isDisabled(),
-    true,
-  );
-  await cached.close();
 
   const collection = process.env.PHOTO_BENCH_DIR;
   const start = performance.now();

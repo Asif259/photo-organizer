@@ -43,7 +43,7 @@ test("portable folders and report use the same final destinations as the ZIP", a
   const group = { ...photo, folderOverride: "Trip" };
   const plan = planPhotos(
     [group, { ...group, id: "b", folderOverride: "trip" }],
-    "people-first",
+    "ai",
   );
   assert.match(plan[1].proposedName, /002.jpg$/);
   const report = JSON.parse(await organizationReport(plan).text());
@@ -57,13 +57,4 @@ test("portable folders and report use the same final destinations as the ZIP", a
     buildOrganizedZip([{ ...plan[0], folder: "." }]),
     /Invalid/,
   );
-});
-
-test("model initialization and memory failures explain how to finish manually", async () => {
-  const { friendlyError } = await import("../lib/ai/analyze-protocol.ts");
-  assert.match(
-    friendlyError(new Error("allocation failed")),
-    /memory.*manually/,
-  );
-  assert.match(friendlyError(new Error("unavailable")), /manually/);
 });

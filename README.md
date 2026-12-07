@@ -6,7 +6,7 @@
 
 Sort photos into `YYYY/MM` folders with descriptive filenames such as `2025/08/2025-08-summer-trip-001.jpg`.
 
-The web app does the whole job in your browser: it reads capture dates, previews every change, and downloads a ZIP. Your photos never leave your device, and the backend is not needed. A local Python tool can copy the same layout into a real folder, with recovery if a run is interrupted.
+The web app does the whole job in your browser: it reads capture dates, previews every change, and downloads a ZIP. Without AI, your photos never leave your device and the backend is not needed. AI organizing is optional and uses the local backend. A local Python tool can copy the same layout into a real folder, with recovery if a run is interrupted.
 
 ## Features
 
@@ -16,14 +16,15 @@ The web app does the whole job in your browser: it reads capture dates, previews
   - Thumbnails, camera model, and an editable description for every photo.
   - A preview table of every change before anything is built.
   - Monthly grouping. Duplicate drops are skipped.
-  - Download a local JSON report of the current plan with original names, destinations, timestamps, date sources, camera, descriptions, detected tags and sizes. The ZIP and report use the same plan.
-  - Download a ZIP of `YYYY/MM/<proposed name>`. Originals are read, never changed.
-- **AI analysis (beta, optional, runs in the browser)**
-  - Suggests a short description from an image caption (Florence-2), a folder from scene scores (CLIP), and Solo / Duo / Group from person detection (DETR). Nothing is uploaded: the models run on your device in a Web Worker.
-  - Organize by date, people first (Solo, Duo, Group, then scene), or scene first (e.g. `Beach/Group`). One folder per photo; other labels are kept as tags. Folders with no photos are never created.
-  - Uncertain photos go to Needs Review. You can change any photo's category and description, and rename folders, before building the ZIP.
-  - Manual categories and descriptions work without AI.
-- **Optional advanced review:** Compare similar shots and suggested picks, inspect blur and exposure measurements, split/merge/rename events, search by meaning, define custom categories and group by local GPS coordinates. Missing GPS stays explicit. Apply folders only after review. The existing CLIP worker supplies embeddings for search.
+  - Download a local JSON report of the current plan with original names, destinations, timestamps, date sources, camera, descriptions, AI provider and sizes. The ZIP and report use the same plan.
+  - Download a ZIP of `<folder>/<proposed name>`. Originals are read, never changed.
+- **AI organizing (optional, needs the local backend)**
+  - Any provider: Gemini, Claude, or any OpenAI-compatible server (OpenAI, OpenRouter, Groq, Ollama, LM Studio). Providers are tried in your order. Details: `backend/aiengine/README.md`.
+  - Describe what you want. The AI proposes folders and a filename pattern, which you can edit.
+  - It then picks one folder and a short description per photo. Anything unclear goes to Needs Review. The AI only classifies; it cannot touch files.
+  - **Privacy:** a resized copy (at most 1024 px, metadata removed) of each photo is sent to the provider that answers. Use only Ollama or LM Studio to keep photos on your computer.
+  - Filename pattern tokens: `{year} {month} {day} {description} {folder} {seq}`.
+- **Optional advanced review:** compare similar shots, inspect blur and exposure, split, merge or rename events, and group by GPS. No AI model is used.
 - **Local tool (Python)**
   - `organize_cli.py` is a dry run by default. `--apply` copies; nothing is moved or renamed.
   - Never overwrites a file. Every copy is checksum-verified.
@@ -46,22 +47,16 @@ The desktop view keeps photo cards in the wide pane and organization and export 
 
 On narrow screens, the workspace stacks while the collection, organization controls, and export actions remain available.
 
-### Advanced review
-
-![Advanced photo review with semantic search, custom categories, and similar-shot, event, and location controls](docs/screenshots/03-advanced-review.png)
-
-Advanced review is optional. CLIP loads on first semantic search or custom-category suggestion; the screenshot shows controls before model inference.
-
 ## Architecture
 
 ```
             ┌─────────────────────── Browser (Vercel in production) ───────────────────────┐
   Photos →  │ File API → exifr (dates) → planPhotos (names) → preview → JSZip → ZIP download │
   (local)   └──────────────────────────────────────────────────────────────────────────────┘
-                                         │ optional: GET /health only (status label)
+                                         │ optional: status label and AI requests
                                          ▼
             ┌─────────────────── FastAPI backend (optional, separate deploy) ───────────────┐
-            │ /health  ·  /api/photos  ·  /api/plan   (server-chosen folder only)          │
+            │ /health · /api/photos · /api/plan · /api/ai/* (AI: this computer only)       │
             └──────────────────────────────────────────────────────────────────────────────┘
 
   Local CLI (no server):  backend/organize_cli.py → planner → organizer → destination folder
@@ -70,7 +65,7 @@ Advanced review is optional. CLIP loads on first semantic search or custom-categ
 
 Key rules:
 
-- The core workflow runs entirely in the browser. Nothing waits on the backend, so a cold start or an outage never blocks it.
+- The core workflow (without AI) runs entirely in the browser. Nothing waits on the backend, so a cold start or an outage never blocks it.
 - Clients never send server paths. The API reads one folder that the server configures.
 - Python and TypeScript share the naming rules in `shared/naming-cases.json`, and both test suites check them.
 
@@ -80,7 +75,7 @@ Key rules:
 |---|---|
 | Web app | Next.js 16.4.6, React 19.3.0, TypeScript, Tailwind CSS 4.3.3, shadcn/ui |
 | Browser metadata and export | exifr 7.1.3, JSZip 3.10.2 |
-| Browser AI | Transformers.js (`@huggingface/transformers` 4.3.2); Florence-2, CLIP, and DETR run locally in a Web Worker |
+| AI | `backend/aiengine/` (httpx, `anthropic` 2.17.0) |
 | Optional local service | Python 3.13, FastAPI 0.165.0, Uvicorn 0.55.0, Pillow 13.0.0 |
 | Database | None |
 | Tests and tooling | Node's built-in test runner, pytest, ESLint 9, TypeScript 5, Playwright Core 1.65.2 |
@@ -102,10 +97,11 @@ backend/         FastAPI app and local CLI
   planner.py     grouping, numbering, naming, description validation
   organizer.py   copy engine: no-overwrite, checksums, recovery log
   organize_cli.py  command-line entry point
+  ai.py          AI routes (local only); aiengine/ is the provider failover package
   tests/         pytest suite
 shared/          naming-cases.json: rules that both languages must follow
 sample_photos/   local test images (git-ignored; never commit originals)
-docs/screenshots/ desktop, mobile, and advanced-review README images
+docs/screenshots/ README images
 .github/workflows/checks.yml  read-only CI checks
 ```
 
@@ -165,6 +161,8 @@ npm run dev
 
 Copy `frontend/.env.example` and `backend/.env.example` for local use. Real `.env` and `.env.local` files are git-ignored.
 
+For AI organizing, run both as above, open http://localhost:3000, add a provider, choose a model that reads images, and press **Test**. Keys are saved in `backend/data/providers.json` (git-ignored, readable only by you).
+
 ## Usage
 
 **In the browser**
@@ -221,8 +219,8 @@ The browser flow was also checked end to end on a production build (`npm run bui
 ## Demo and production checks
 
 1. Start the frontend. Choose the generated image at `frontend/tests/fixtures/capture.jpg` and a copy of a JPEG or PNG without EXIF. Compare their date-source labels.
-2. Select people-first, choose a manual category, rename its folder and edit a description. Download the JSON report, then organize and download the ZIP. Compare the paths. An edit invalidates the previous ZIP.
-3. With additional sample photos, open advanced review. Try a query such as “food photographs”, compare repeated shots, then apply an event or location grouping. Every input remains in the export.
+2. Select AI folders, type a folder name, choose it for a photo, rename its folder and edit a description. Download the JSON report, then organize and download the ZIP. Compare the paths. An edit invalidates the previous ZIP.
+3. With additional sample photos, open advanced review. Compare repeated shots, then apply an event or location grouping. Every input remains in the export.
 
 From `frontend/`, run the following after the unit checks above. The browser check starts and stops a local production server on port 3471. Set `SMOKE_PORT` to choose another port.
 
@@ -231,24 +229,22 @@ NEXT_PUBLIC_API_URL='' npm run build
 npx playwright-core install chromium
 npm run test:browser
 # Optional: include a local directory of sample JPEG copies for timing
-PHOTO_BENCH_DIR=eval/images npm run test:browser
-# Optional: includes real Florence and CLIP inference
-RUN_MODEL_TESTS=1 npm test
+PHOTO_BENCH_DIR=/path/to/jpeg-copies npm run test:browser
 ```
 
 GitHub Actions runs Python tests, deterministic frontend tests, naming checks, lint, TypeScript, the production build and Chromium workflow tests. The generated fixture makes the checks reproducible without a personal photo library.
 
 ## Network and offline use
 
-The first visit fetches the application. Metadata, advanced inspection and ZIP code load on demand. Keep the tab open and use the feature once while connected before relying on it offline. In production Chrome an initialized tab could rebuild the ZIP and run new CLIP queries offline. Fresh offline navigation and reopening the site are unsupported. Browser cache eviction can require downloading assets again.
+The first visit fetches the application. Metadata, advanced inspection and ZIP code load on demand. Keep the tab open and use the feature once while connected before relying on it offline. Fresh offline navigation and reopening the site are unsupported. Browser cache eviction can require downloading assets again.
 
-AI requires model and runtime downloads on first use. Search/custom labels load CLIP. Full analysis also loads Florence and DETR. Photos, embeddings and edits stay local to the session. ZIPs preserve the originals’ metadata, including GPS if present. JSON reports contain personal filenames and timestamps. Review either artifact before sharing it.
+AI organizing needs the local backend and, for cloud providers, a connection. ZIPs preserve the originals’ metadata, including GPS if present. JSON reports contain personal filenames and timestamps. Review either artifact before sharing it.
 
 ## Deployment
 
-After approval, import the repository into Vercel using **Next.js**, root directory **frontend**, Node **24.x**, install command **npm ci**, and build command **npm run build**. Keep the default output directory and leave **NEXT_PUBLIC_API_URL** unset. The production build prerenders the dashboard. Browser workers handle AI, and the browser creates both exports. The local FastAPI service and Python CLI require no hosting for this release. [Next.js on Vercel](https://vercel.com/docs/frameworks/full-stack/nextjs) · [Supported Node.js versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)
+After approval, import the repository into Vercel using **Next.js**, root directory **frontend**, Node **24.x**, install command **npm ci**, and build command **npm run build**. Keep the default output directory and leave **NEXT_PUBLIC_API_URL** unset. The production build prerenders the dashboard. AI organizing is not available on the deployed site, and the browser creates both exports. The local FastAPI service and Python CLI require no hosting for this release. [Next.js on Vercel](https://vercel.com/docs/frameworks/full-stack/nextjs) · [Supported Node.js versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)
 
-The repository has no `vercel.json`; Vercel can use its standard Next.js project detection. No backend is needed for the deployed browser workflow. Model weights download from their upstream host on first use. Check current plan eligibility and limits in Vercel's [official deployment documentation](https://vercel.com/docs/frameworks/full-stack/nextjs) before release.
+The repository has no `vercel.json`; Vercel can use its standard Next.js project detection. No backend is needed for the deployed browser workflow. Check current plan eligibility and limits in Vercel's [official deployment documentation](https://vercel.com/docs/frameworks/full-stack/nextjs) before release.
 
 For the approved preview, repeat the demo over HTTPS, verify the report and ZIP, and check the Network panel for photo uploads or backend requests. Confirm access settings for the intended audience before approving production promotion.
 
@@ -263,10 +259,9 @@ For the approved preview, repeat the demo over HTTPS, verify the report and ZIP,
 - **No authentication on the API.** It is safe to expose only with the sample folder. Do not point `SAMPLE_DIR` at real photos on a public server.
 - **Secure-context requirement.** `crypto.randomUUID` is unavailable on plain-HTTP origins other than localhost. The app falls back to a different ID generator, so it still works on a phone over LAN HTTP.
 - **Browser support for folder picking** depends on `webkitdirectory` support.
-- **AI categories are a beta and often wrong.** On 54 held-out photos (one annotator, small sample) the folder was right 68.5% of the time (95% interval 55–79%): people photos 17 of 20, scene photos 20 of 34. Sand dunes, sunsets, old or black-and-white photos, and crowds are weak spots. Always review categories before building the ZIP. Details and method: `frontend/eval/RESULTS.md`.
-- **AI model download.** The first analysis downloads about 512 MB of model files (measured: Florence-2 321 MB, CLIP 149 MB, DETR 42 MB) from huggingface.co, then the browser caches them. It needs a device with enough memory; if the models cannot run, the app says so and manual categories still work. Per-photo time in the browser has not been measured.
-- **AI captions can be wrong** (for example, a street scene described as a cartoon). They only suggest the filename text, and you can edit it.
-- **AI is browser-only.** The Python CLI does not analyze image content.
+- **AI accuracy is unmeasured** and depends on the model you choose. Review every folder before building the ZIP.
+- **AI costs and limits are the provider's.** One request is made per photo, plus one to suggest folders.
+- **AI is web-only.** The Python CLI does not analyze image content and uses the default filename pattern.
 
 ## Security notes
 
@@ -274,7 +269,8 @@ For the approved preview, repeat the demo over HTTPS, verify the report and ZIP,
 - ZIP entry names come from generated names, not from the original filenames, so a crafted filename cannot write outside its folder.
 - Filenames and descriptions are rendered as text by React, not as HTML.
 - CORS allows only the configured origins.
-- AI analysis never sends photos anywhere. Model files come from Hugging Face and the inference runtime can fetch WebAssembly assets from jsDelivr.
+- AI routes answer only requests from this computer and from allowed origins, and are off on Vercel. API keys are never sent back to the browser.
+- AI sorting sends resized photos to your enabled providers. Check their data policies.
 - Errors do not echo server paths.
 
 ## Contributing and license

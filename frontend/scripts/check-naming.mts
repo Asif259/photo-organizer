@@ -4,9 +4,10 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-import { describeError, slugify, extensionOf } from "../lib/photos.ts";
+import { describeError, slugify, extensionOf, validPattern } from "../lib/photos.ts";
 
 type Cases = {
+  patterns: { input: string; valid: boolean }[];
   descriptions: { input: string; valid: boolean; slug?: string }[];
   filenames: { year: number; month: number; description: string; seq: number; extension: string; expected: string }[];
 };
@@ -36,10 +37,14 @@ for (const c of cases.filenames) {
   check(`filename ${c.expected}`, name === c.expected, `got: ${name}`);
 }
 
+for (const c of cases.patterns) {
+  check(`pattern ${JSON.stringify(c.input)}`, validPattern(c.input) === c.valid);
+}
+
 check("extension of hidden name", extensionOf(".jpg") === "", `got: ${extensionOf(".jpg")}`);
 
 if (failures > 0) {
   console.error(`${failures} naming check(s) failed`);
   process.exit(1);
 }
-console.log(`Naming rules OK: ${cases.descriptions.length} description and ${cases.filenames.length} filename cases`);
+console.log(`Naming rules OK: ${cases.descriptions.length} description, ${cases.filenames.length} filename and ${cases.patterns.length} pattern cases`);

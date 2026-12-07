@@ -332,3 +332,11 @@ The primary import action uses marigold against evergreen. Its visible text and 
 ## A gallery-first workflow
 
 Moving photo cards ahead of export lets people inspect the inputs and proposed names before creating a ZIP. On narrow screens, section links provide direct keyboard and touch access to controls below a long collection. Browser workflow tests verify that moving controls preserves the underlying operations.
+
+## Provider failover and untrusted model output
+
+**What:** One interface (`Engine.complete`) over many AI providers. A failing provider cools down and the next one answers. The model's reply is input from outside, so folder names and patterns are checked against rules before use.
+**Analogy:** A call list: if the first person does not pick up, ring the next, and still check what they tell you.
+**Where:** `backend/aiengine/engine.py`, `backend/ai.py` (`local_only`, `classify`).
+
+**Try it:** Add a provider with a wrong base URL above a working one. Press Sort and see which provider each photo reports.

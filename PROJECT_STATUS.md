@@ -2,6 +2,8 @@
 
 Stage 4 is verified locally and awaiting deployment approval. The core organizer works. Smart folders are integrated in beta. The four stages below track remaining work independently of historical phase numbers.
 
+**2026-12-08:** multi-provider AI organizing replaced the browser models, smart modes, semantic search and custom categories (branch `multi-provider-ai`). Tested with a fake provider only, never a real one. AI notes below are historical.
+
 ## Implemented
 
 - Next.js 16, React 19, TypeScript, Tailwind and shadcn/ui provide local JPEG/PNG selection, EXIF dates via exifr, thumbnails, editable descriptions and a change preview. A shared planner drives the preview and JSZip export. Edits invalidate an older ZIP. The optional backend health check never gates export.

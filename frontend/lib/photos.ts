@@ -8,30 +8,31 @@ export type PhotoItem = {
   description: string;
   // Who wrote the current description. AI suggestions never overwrite a manual edit.
   descriptionSource?: "manual" | "ai";
-  aiCaption?: string; // the raw model sentence, shown for reference
   camera?: string;
   file?: File; // undefined for demo items
   previewUrl?: string;
-  analysis?: Analysis; // AI categorization, both folder variants
+  analysis?: Analysis; // AI categorization
   folderOverride?: string; // the user's category choice; wins over the AI folder
 };
 
-// AI result. Both variants are computed once, so switching organization mode needs no new model run.
 export type Analysis = {
-  embedding?: number[];
-  caption: string; // Florence-2 sentence, supporting information only
-  primaryByMode: { "people-first": string; "scene-first": string };
-  tags: string[];
-  needsReview: boolean;
-  prominentPeople: number;
+  folder: string; // one of the user's folders, or "Needs Review"
+  provider: string; // label of the provider that answered
+  request: string; // prompt and folder list used, so a changed list sorts the photo again
 };
 
-export type Organization = "date" | "people-first" | "scene-first";
+export type Organization = "date" | "ai";
 
-export const SMART_FOLDERS = [
-  "Solo", "Duo", "Group", "Beach", "Mountains", "Food", "Animals", "Nature",
-  "Urban", "Decorations", "Documents", "Others", "Needs Review",
-] as const;
+export const REVIEW_FOLDER = "Needs Review";
+
+// Filename pattern. Same rules as backend/ai.py (see shared/naming-cases.json). The extension is added by the app.
+export const DEFAULT_PATTERN = "{year}-{month}-{description}-{seq}";
+
+export function validPattern(pattern: string): boolean {
+  if (pattern.length > 80 || !/^(?:\{(?:year|month|day|description|folder|seq)\}|[A-Za-z0-9-])+$/.test(pattern)) return false;
+  const tokens: string[] = pattern.match(/\{\w+\}/g) ?? [];
+  return tokens.includes("{seq}") && new Set(tokens).size === tokens.length;
+}
 
 export type PlannedPhoto = PhotoItem & {
   folder: string; // "2025/08"
@@ -106,12 +107,12 @@ function compareCodePoints(a: string, b: string): number {
   return right.next().done ? 0 : -1;
 }
 
-/** Folder for one photo. Smart modes use the AI folder unless the user chose one; no AI result means Needs Review. */
+/** Folder for one photo. AI mode uses the AI folder unless the user chose one; no AI result means Needs Review. */
 export function folderFor(item: PhotoItem, organization: Organization): string {
   const year = item.takenAt.getFullYear();
   const month = String(item.takenAt.getMonth() + 1).padStart(2, "0");
   if (organization === "date") return `${year}/${month}`;
-  return item.folderOverride ?? item.analysis?.primaryByMode[organization] ?? "Needs Review";
+  return item.folderOverride ?? item.analysis?.folder ?? REVIEW_FOLDER;
 }
 
 /** Rename folder segments for display, e.g. { Solo: "Portraits" } turns "Solo" into "Portraits". */
@@ -126,6 +127,7 @@ export function planPhotos(
   items: PhotoItem[],
   organization: Organization = "date",
   renames: Record<string, string> = {},
+  pattern: string = DEFAULT_PATTERN,
 ): PlannedPhoto[] {
   const sorted = [...items].sort(
     (a, b) =>
@@ -137,17 +139,22 @@ export function planPhotos(
   return sorted.map((item) => {
     const year = item.takenAt.getFullYear();
     const month = String(item.takenAt.getMonth() + 1).padStart(2, "0");
-    const monthKey = `${year}-${month}`;
     const original = folderFor(item, organization);
     const folder = organization === "date" ? original : applyRenames(original, renames);
     const seq = (counts.get(folder.toLowerCase()) ?? 0) + 1;
     counts.set(folder.toLowerCase(), seq);
 
-    return {
-      ...item,
-      folder,
-      proposedName: `${monthKey}-${slugify(item.description)}-${String(seq).padStart(3, "0")}${extensionOf(item.originalName)}`,
+    const values: Record<string, string> = {
+      year: String(year),
+      month,
+      day: String(item.takenAt.getDate()).padStart(2, "0"),
+      description: slugify(item.description),
+      folder: slugify(folder.replaceAll("/", " ")),
+      seq: String(seq).padStart(3, "0"),
     };
+    const name = pattern.replace(/\{(\w+)\}/g, (token, key) => values[key] ?? token);
+
+    return { ...item, folder, proposedName: name + extensionOf(item.originalName) };
   });
 }
 

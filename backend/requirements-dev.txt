@@ -1,4 +1,3 @@
 # Test tools only. Deployments read requirements.txt, so these stay out of the function bundle.
 -r requirements.txt
 pytest==9.2.0
-httpx==0.29.0

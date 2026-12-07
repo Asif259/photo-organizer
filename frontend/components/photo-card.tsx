@@ -10,8 +10,8 @@ import { describeError, formatDate, type PlannedPhoto } from "@/lib/photos";
 
 type Props = {
   photo: PlannedPhoto;
-  smart: boolean; // smart organization on: show AI details and the category control
-  aiFolder: string | undefined; // the AI folder for the active organization mode
+  smart: boolean; // AI folders on: show AI details and the category control
+  aiFolder: string | undefined;
   folderOptions: string[];
   onDescriptionChange: (id: string, description: string) => void;
   onFolderChange: (id: string, folder: string | undefined) => void;
@@ -65,15 +65,7 @@ export function PhotoCard({ photo, smart, aiFolder, folderOptions, onDescription
         {photo.camera && <p className="text-xs text-muted-foreground">{photo.camera}</p>}
 
         {smart && photo.analysis && (
-          <div className="space-y-1 text-xs">
-            <p className="text-muted-foreground">
-              People detected: {photo.analysis.prominentPeople}
-              {photo.analysis.needsReview && <span className="ml-2 font-medium text-destructive">Needs review</span>}
-            </p>
-            {photo.analysis.tags.length > 0 && (
-              <p className="text-muted-foreground">Tags: {photo.analysis.tags.join(", ")}</p>
-            )}
-          </div>
+          <p className="text-xs text-muted-foreground">Sorted by {photo.analysis.provider}</p>
         )}
 
         {smart && (
@@ -103,9 +95,6 @@ export function PhotoCard({ photo, smart, aiFolder, folderOptions, onDescription
             <span className="ml-1 text-muted-foreground">(AI suggestion, editable)</span>
           )}
         </Label>
-        {photo.aiCaption && (
-          <p className="text-xs italic text-muted-foreground">AI caption: “{photo.aiCaption}”</p>
-        )}
         <Input
           id={`description-${photo.id}`}
           value={photo.description}

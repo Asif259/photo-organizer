@@ -19,8 +19,7 @@ export function PlanPreview({ photos, smart }: Props) {
               <th scope="col" className="py-2 pr-4 font-medium">Original</th>
               <th scope="col" className="py-2 pr-4 font-medium">New location</th>
               <th scope="col" className="py-2 pr-4 font-medium">Description</th>
-              {smart && <th scope="col" className="py-2 pr-4 font-medium">People</th>}
-              {smart && <th scope="col" className="py-2 pr-4 font-medium">Tags</th>}
+              {smart && <th scope="col" className="py-2 pr-4 font-medium">Sorted by</th>}
               <th scope="col" className="py-2 font-medium">Date source</th>
             </tr>
           </thead>
@@ -32,8 +31,7 @@ export function PlanPreview({ photos, smart }: Props) {
                   {photo.folder}/{photo.proposedName}
                 </td>
                 <td className="py-2 pr-4">{photo.description || "photo"}</td>
-                {smart && <td className="py-2 pr-4">{photo.analysis?.prominentPeople ?? "–"}</td>}
-                {smart && <td className="py-2 pr-4">{photo.analysis?.tags.join(", ") ?? "–"}</td>}
+                {smart && <td className="py-2 pr-4">{photo.analysis?.provider ?? "–"}</td>}
                 <td className="py-2">{photo.dateSource === "exif" ? "Capture date" : "Modified date"}</td>
               </tr>
             ))}
