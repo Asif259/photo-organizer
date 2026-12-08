@@ -60,6 +60,7 @@ export function PhotoDashboard() {
   const [folderText, setFolderText] = useState("");
   const [pattern, setPattern] = useState(DEFAULT_PATTERN);
   const [providers, setProviders] = useState<Providers | null>(null);
+  const [providersError, setProvidersError] = useState("");
   const [items, setItems] = useState<PhotoItem[]>(DEMO_PHOTOS);
   const [organization, setOrganizationState] = useState<Organization>("date");
   const [renames, setRenames] = useState<Record<string, string>>({});
@@ -86,7 +87,7 @@ export function PhotoDashboard() {
   // Backend is optional: the status label is the only thing that uses it.
   useEffect(() => {
     checkBackend().then(setBackend);
-    aiFetch<Providers>("/providers").then(setProviders, () => setProviders(null));
+    aiFetch<Providers>("/providers").then(setProviders, (cause: Error) => setProvidersError(cause.message));
   }, []);
 
   const activePattern = validPattern(pattern) ? pattern : DEFAULT_PATTERN;
@@ -391,7 +392,7 @@ export function PhotoDashboard() {
           </>
         ) : (
           <p className="text-xs text-muted-foreground">
-            AI sorting needs the local backend. Organizing by date and manual folders work without it.
+            AI sorting needs the local backend. Organizing by date and manual folders work without it. {providersError}
           </p>
         )}
 
