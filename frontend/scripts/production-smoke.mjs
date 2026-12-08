@@ -48,7 +48,7 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(base);
-  await page.getByText(/AI sorting needs the local backend/).waitFor();
+  await page.getByText("AI providers (0)").waitFor(); // AI needs no backend
   const bytes = await readFile("tests/fixtures/capture.jpg");
   const png = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jv0kAAAAASUVORK5CYII=",

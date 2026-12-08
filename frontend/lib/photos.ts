@@ -25,7 +25,7 @@ export type Organization = "date" | "ai";
 
 export const REVIEW_FOLDER = "Needs Review";
 
-// Filename pattern. Same rules as backend/ai.py (see shared/naming-cases.json). The extension is added by the app.
+// Filename pattern. Rules in shared/naming-cases.json. The extension is added by the app.
 export const DEFAULT_PATTERN = "{year}-{month}-{description}-{seq}";
 
 export function validPattern(pattern: string): boolean {

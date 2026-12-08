@@ -1,5 +1,7 @@
 # Multi-provider AI organizing
 
+Superseded in part by `2026-12-08-browser-ai-visitor-keys-design.md`: the engine and keys now live in the browser.
+
 ## Goal
 Any AI provider organizes photos from the user's prompt: folders, descriptions and filename pattern.
 The AI does image classification and organizing only. The old browser models are removed.

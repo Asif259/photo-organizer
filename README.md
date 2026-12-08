@@ -6,7 +6,7 @@
 
 Sort photos into `YYYY/MM` folders with descriptive filenames such as `2025/08/2025-08-summer-trip-001.jpg`.
 
-The web app does the whole job in your browser: it reads capture dates, previews every change, and downloads a ZIP. Without AI, your photos never leave your device and the backend is not needed. AI organizing is optional and uses the local backend. A local Python tool can copy the same layout into a real folder, with recovery if a run is interrupted.
+The web app does the whole job in your browser: it reads capture dates, previews every change, and downloads a ZIP. Without AI, your photos never leave your device and the backend is not needed. AI organizing is optional and calls your chosen provider from the browser with your own API key. A local Python tool can copy the same layout into a real folder, with recovery if a run is interrupted.
 
 ## Features
 
@@ -18,11 +18,11 @@ The web app does the whole job in your browser: it reads capture dates, previews
   - Monthly grouping. Duplicate drops are skipped.
   - Download a local JSON report of the current plan with original names, destinations, timestamps, date sources, camera, descriptions, AI provider and sizes. The ZIP and report use the same plan.
   - Download a ZIP of `<folder>/<proposed name>`. Originals are read, never changed.
-- **AI organizing (optional, needs the local backend)**
-  - Any provider: Gemini, Claude, or any OpenAI-compatible server (OpenAI, OpenRouter, Groq, Ollama, LM Studio). Providers are tried in your order. Details: `backend/aiengine/README.md`.
+- **AI organizing (optional, your own API key, no backend)**
+  - Gemini, Claude, OpenAI, OpenRouter, Groq and DeepSeek. When you run the app on your computer, also Ollama, LM Studio or a custom OpenAI-compatible address. Providers are tried in your order.
   - Describe what you want. The AI proposes folders and a filename pattern, which you can edit.
   - It then picks one folder and a short description per photo. Anything unclear goes to Needs Review. The AI only classifies; it cannot touch files.
-  - **Privacy:** a resized copy (at most 1024 px, metadata removed) of each photo is sent to the provider that answers. Use only Ollama or LM Studio to keep photos on your computer.
+  - **Privacy:** a resized copy (at most 1024 px, metadata removed) of each photo is sent to the provider that answers. Running locally with only Ollama or LM Studio keeps photos on your computer; the local server must allow the page's origin.
   - Filename pattern tokens: `{year} {month} {day} {description} {folder} {seq}`.
 - **Optional advanced review:** compare similar shots, inspect blur and exposure, split, merge or rename events, and group by GPS. No AI model is used.
 - **Local tool (Python)**
@@ -75,7 +75,7 @@ Key rules:
 |---|---|
 | Web app | Next.js 16.4.6, React 19.3.0, TypeScript, Tailwind CSS 4.3.3, shadcn/ui |
 | Browser metadata and export | exifr 7.1.3, JSZip 3.10.2 |
-| AI | `backend/aiengine/` (httpx, `anthropic` 2.17.0) |
+| AI | `frontend/lib/ai/` (plain `fetch`) |
 | Optional local service | Python 3.13, FastAPI 0.165.0, Uvicorn 0.55.0, Pillow 13.0.0 |
 | Database | None |
 | Tests and tooling | Node's built-in test runner, pytest, ESLint 9, TypeScript 5, Playwright Core 1.65.2 |
@@ -89,6 +89,7 @@ frontend/        Next.js app (TypeScript, Tailwind, shadcn/ui, exifr, JSZip)
   app/           pages
   components/    UI (dropzone, cards, preview table, dashboard)
   lib/           pure logic: photos (plan), metadata (EXIF), zip, concurrency, api
+  lib/ai/        provider calls, failover, answer validation, key storage
   tests/         unit tests and the ZIP round-trip integration test
   scripts/       naming check against the shared fixture
 backend/         FastAPI app and local CLI
@@ -97,7 +98,6 @@ backend/         FastAPI app and local CLI
   planner.py     grouping, numbering, naming, description validation
   organizer.py   copy engine: no-overwrite, checksums, recovery log
   organize_cli.py  command-line entry point
-  ai.py          AI routes (local only); aiengine/ is the provider failover package
   tests/         pytest suite
 shared/          naming-cases.json: rules that both languages must follow
 sample_photos/   local test images (git-ignored; never commit originals)
@@ -161,7 +161,7 @@ npm run dev
 
 Copy `frontend/.env.example` and `backend/.env.example` for local use. Real `.env` and `.env.local` files are git-ignored.
 
-For AI organizing, run both as above, open http://localhost:3000, add a provider, choose a model that reads images, and press **Test**. Keys are saved in `backend/data/providers.json` (git-ignored, readable only by you).
+For AI organizing, open the app, add a provider, enter your key, choose a model that reads images, and press **Test**. No backend is needed. Keys stay in your browser until the tab closes, unless you tick **Remember on this device**.
 
 ## Usage
 
@@ -238,11 +238,11 @@ GitHub Actions runs Python tests, deterministic frontend tests, naming checks, l
 
 The first visit fetches the application. Metadata, advanced inspection and ZIP code load on demand. Keep the tab open and use the feature once while connected before relying on it offline. Fresh offline navigation and reopening the site are unsupported. Browser cache eviction can require downloading assets again.
 
-AI organizing needs the local backend and, for cloud providers, a connection. ZIPs preserve the originals’ metadata, including GPS if present. JSON reports contain personal filenames and timestamps. Review either artifact before sharing it.
+AI organizing needs a connection to your provider. ZIPs preserve the originals’ metadata, including GPS if present. JSON reports contain personal filenames and timestamps. Review either artifact before sharing it.
 
 ## Deployment
 
-After approval, import the repository into Vercel using **Next.js**, root directory **frontend**, Node **24.x**, install command **npm ci**, and build command **npm run build**. Keep the default output directory and leave **NEXT_PUBLIC_API_URL** unset. The production build prerenders the dashboard. AI organizing is not available on the deployed site, and the browser creates both exports. The local FastAPI service and Python CLI require no hosting for this release. [Next.js on Vercel](https://vercel.com/docs/frameworks/full-stack/nextjs) · [Supported Node.js versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)
+After approval, import the repository into Vercel using **Next.js**, root directory **frontend**, Node **24.x**, install command **npm ci**, and build command **npm run build**. Keep the default output directory and leave **NEXT_PUBLIC_API_URL** unset. The production build prerenders the dashboard. AI organizing works on the deployed site with each visitor's own key, and the browser creates both exports. The local FastAPI service and Python CLI require no hosting for this release. [Next.js on Vercel](https://vercel.com/docs/frameworks/full-stack/nextjs) · [Supported Node.js versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)
 
 The repository has no `vercel.json`; Vercel can use its standard Next.js project detection. No backend is needed for the deployed browser workflow. Check current plan eligibility and limits in Vercel's [official deployment documentation](https://vercel.com/docs/frameworks/full-stack/nextjs) before release.
 
@@ -269,7 +269,7 @@ For the approved preview, repeat the demo over HTTPS, verify the report and ZIP,
 - ZIP entry names come from generated names, not from the original filenames, so a crafted filename cannot write outside its folder.
 - Filenames and descriptions are rendered as text by React, not as HTML.
 - CORS allows only the configured origins.
-- AI routes answer only requests from this computer and from allowed origins, and are off on Vercel. API keys are never sent back to the browser.
+- AI keys are stored in the visitor's browser and sent only to their provider. Any script on the page could read them, so use a key with a spending limit.
 - AI sorting sends resized photos to your enabled providers. Check their data policies.
 - Errors do not echo server paths.
 

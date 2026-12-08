@@ -335,8 +335,15 @@ Moving photo cards ahead of export lets people inspect the inputs and proposed n
 
 ## Provider failover and untrusted model output
 
-**What:** One interface (`Engine.complete`) over many AI providers. A failing provider cools down and the next one answers. The model's reply is input from outside, so folder names and patterns are checked against rules before use.
+**What:** One function over many AI providers. A failing provider cools down and the next one answers. The model's reply is input from outside, so folder names and patterns are checked against rules before use.
 **Analogy:** A call list: if the first person does not pick up, ring the next, and still check what they tell you.
-**Where:** `backend/aiengine/engine.py`, `backend/ai.py` (`local_only`, `classify`).
+**Where:** `frontend/lib/ai/engine.ts`.
 
-**Try it:** Add a provider with a wrong base URL above a working one. Press Sort and see which provider each photo reports.
+**Try it:** Add a provider with a wrong key above a working one. Press Sort and see which provider each photo reports.
+
+## Whose key, and where it lives
+
+**What:** A shared server key lets every visitor spend your money, so each visitor brings their own and the browser calls the provider directly. This works only if the provider allows it (CORS: the browser asks first, with a "preflight" request). A key in the browser can be read by any script on the page (XSS), so it is kept for the tab only unless the visitor asks otherwise.
+**Where:** `frontend/lib/ai/store.ts`, `frontend/lib/ai/providers.ts`.
+
+**Try it:** Add a provider with a key, open DevTools, Application, Session Storage. Then tick "Remember on this device" and see where the key moves.

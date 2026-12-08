@@ -2,7 +2,7 @@
 
 Stage 4 is verified locally and awaiting deployment approval. The core organizer works. Smart folders are integrated in beta. The four stages below track remaining work independently of historical phase numbers.
 
-**2026-12-08:** multi-provider AI organizing replaced the browser models, smart modes, semantic search and custom categories (branch `multi-provider-ai`). Tested with a fake provider only, never a real one. AI notes below are historical.
+**2026-12-08:** multi-provider AI organizing replaced the browser models, smart modes, semantic search and custom categories. It now runs in the browser with each visitor's own key; the Python AI routes are removed. Tested with a fake provider only, never a real one. AI notes below are historical.
 
 ## Implemented
 

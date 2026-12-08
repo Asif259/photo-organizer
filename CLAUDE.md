@@ -18,22 +18,22 @@ A simple Photo Organizer that:
 ## Stack
 - Frontend: Next.js, TypeScript, Tailwind CSS, shadcn/ui.
 - Browser-side processing: exifr (metadata), JSZip (ZIP creation).
-- AI: `backend/aiengine/` (multi-provider failover). Never hardcode model names.
+- AI: `frontend/lib/ai/` (browser calls the provider with the visitor's own key). Never hardcode model names.
 - Backend: Python, FastAPI, Pillow.
 - Deployment: Vercel (free tier).
 
 ## Architecture rules
 - Core web functionality (select, preview, ZIP download) must work without the Python backend. The backend must not be required for it, so cold starts never block the user.
-- The backend is for local file operations, tasks that need Pillow, and AI.
+- The backend is for local file operations and tasks that need Pillow. AI does not use it.
 - Avoid overengineering. No abstractions, layers, or config systems until a real need appears.
 - Keep the project simple: no additional servers, no required paid API, no model training.
 
 ## AI organizing
 - The model only classifies and organizes: it returns folder names, a filename pattern and descriptions. No tools, no file access, no paths. Validate every field.
 - Flow: user prompt → editable folder list and pattern → one request per photo → review → ZIP.
-- Manual edits win over AI. Manual folders and date organizing work without the backend.
+- Manual edits win over AI. Manual folders and date organizing work without AI.
 - Photos are sent (resized to 1024 px, metadata removed) only when the user starts sorting, only to enabled providers. The UI must say so.
-- Keys: `backend/data/providers.json`, mode 0600, git-ignored. Never send them to the browser. AI routes are local-only and off on Vercel.
+- Keys stay in the visitor's browser (`sessionStorage`; `localStorage` only if they tick "Remember") and go only to their provider, never to our servers. Custom and local addresses are offered only on localhost.
 
 ## Naming rules (shared by Python and TypeScript)
 - Source of truth: `shared/naming-cases.json`. Python tests and `frontend/scripts/check-naming.mts` must both pass it (`npm run check:naming` in `frontend/`).
@@ -44,7 +44,7 @@ A simple Photo Organizer that:
 ## Roadmap
 Phases 1–6 are complete (project setup, core processing, FastAPI backend, frontend dashboard, photo organization, testing and deployment).
 
-- **Multi-provider AI organizing:** replaced the browser models (Florence-2, CLIP, DETR) and their evaluation. Accuracy with any provider is unmeasured. Design: `docs/superpowers/specs/2026-12-08-multi-provider-organizing-design.md`.
+- **Multi-provider AI organizing:** replaced the browser models (Florence-2, CLIP, DETR) and their evaluation, then moved from Python into the browser. Accuracy with any provider is unmeasured. Design: `docs/superpowers/specs/2026-12-08-browser-ai-visitor-keys-design.md`.
 - Do not extend AI features without a new phase from the user.
 
 ## Process rules

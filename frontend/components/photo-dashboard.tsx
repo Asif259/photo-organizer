@@ -12,7 +12,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { checkBackend, type BackendStatus } from "@/lib/api";
 import { captionToDescription } from "@/lib/ai/caption-to-description";
-import { AiError, aiFetch, shrinkImage, type Providers } from "@/lib/ai/client";
+import { shrinkImage } from "@/lib/ai/client";
+import { classifyPhoto, ContentError, planFolders } from "@/lib/ai/engine";
+import type { Provider } from "@/lib/ai/providers";
+import { loadProviders, saveProviders } from "@/lib/ai/store";
 import { mapLimit } from "@/lib/concurrency";
 import { readPhotoInfo } from "@/lib/metadata";
 import {
@@ -59,8 +62,7 @@ export function PhotoDashboard() {
   const [prompt, setPrompt] = useState("");
   const [folderText, setFolderText] = useState("");
   const [pattern, setPattern] = useState(DEFAULT_PATTERN);
-  const [providers, setProviders] = useState<Providers | null>(null);
-  const [providersError, setProvidersError] = useState("");
+  const [providers, setProviders] = useState<Provider[] | null>(null); // null until read from this browser
   const [items, setItems] = useState<PhotoItem[]>(DEMO_PHOTOS);
   const [organization, setOrganizationState] = useState<Organization>("date");
   const [renames, setRenames] = useState<Record<string, string>>({});
@@ -87,8 +89,17 @@ export function PhotoDashboard() {
   // Backend is optional: the status label is the only thing that uses it.
   useEffect(() => {
     checkBackend().then(setBackend);
-    aiFetch<Providers>("/providers").then(setProviders, (cause: Error) => setProvidersError(cause.message));
+    void Promise.resolve().then(() => setProviders(loadProviders()));
   }, []);
+
+  function changeProviders(next: Provider[]) {
+    try {
+      saveProviders(next, providers ?? []);
+    } catch {
+      setAiError("This browser blocks storage. Provider settings last only until you reload.");
+    }
+    setProviders(next);
+  }
 
   const activePattern = validPattern(pattern) ? pattern : DEFAULT_PATTERN;
   const planned = useMemo(
@@ -201,16 +212,14 @@ export function PhotoDashboard() {
   const invalidFolders = typedFolders.length !== aiFolders.length || typedFolders.length > 20;
   const request = JSON.stringify([prompt.trim(), aiFolders]);
   const unsorted = realItems.filter((item) => item.analysis?.request !== request);
-  const enabled = providers?.providers.filter((p) => p.enabled && p.model) ?? [];
+  const enabled = providers?.filter((p) => p.enabled && p.model) ?? [];
 
   async function suggestFolders() {
     setAiRunning(true);
     setAiError(null);
     setAiStatus("Planning folders…");
     try {
-      const plan = await aiFetch<{ folders: string[]; pattern: string; provider: string }>("/plan", {
-        body: { prompt: prompt.trim() },
-      });
+      const plan = await planFolders(enabled, prompt.trim());
       setFolderText(plan.folders.join(", "));
       setPattern(plan.pattern);
       setOrganization("ai");
@@ -237,9 +246,8 @@ export function PhotoDashboard() {
         if (stopRequested.current) break;
         setAiStatus(`Sorting photos… ${done + 1} of ${unsorted.length}`);
         try {
-          const result = await aiFetch<{ folder: string; description: string; provider: string }>("/classify", {
-            body: { prompt: prompt.trim(), folders: aiFolders, image: await shrinkImage(item.file!) },
-          });
+          const image = await shrinkImage(item.file!);
+          const result = await classifyPhoto(enabled, { prompt: prompt.trim(), folders: aiFolders, image });
           const suggested = captionToDescription(result.description);
           // Re-check "manual" at write time: the user may have typed while the request was running.
           replaceItems((prev) =>
@@ -254,7 +262,7 @@ export function PhotoDashboard() {
             }),
           );
         } catch (cause) {
-          if (!(cause instanceof AiError) || cause.fatal) throw cause; // no provider can answer: stop
+          if (!(cause instanceof ContentError)) throw cause; // no provider can answer: stop
           failed += 1; // this photo only
         }
         done += 1;
@@ -371,9 +379,9 @@ export function PhotoDashboard() {
           </select>
         </label>
 
-        {providers ? (
+        {providers && (
           <>
-            <AiProviders data={providers} onChange={setProviders} />
+            <AiProviders data={providers} onChange={changeProviders} />
             <label className="flex flex-col gap-1">
               <span className="text-muted-foreground">How should your photos be organized?</span>
               <textarea
@@ -390,10 +398,6 @@ export function PhotoDashboard() {
               Suggest folders
             </Button>
           </>
-        ) : (
-          <p className="text-xs text-muted-foreground">
-            AI sorting needs the local backend. Organizing by date and manual folders work without it. {providersError}
-          </p>
         )}
 
         <label className="flex flex-col gap-1">
