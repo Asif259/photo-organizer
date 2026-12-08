@@ -8,6 +8,7 @@ export type Provider = {
   kind: Kind;
   label: string;
   base_url?: string; // openai_compat only
+  custom?: boolean; // the visitor sets the name and address
   api_key: string;
   model: string;
   enabled: boolean;
@@ -26,7 +27,7 @@ export const PRESETS: Record<string, Preset> = {
   deepseek: { kind: "openai_compat", label: "DeepSeek", base_url: "https://api.deepseek.com/v1" },
   ollama: { kind: "openai_compat", label: "Ollama (local)", base_url: "http://localhost:11434/v1", localOnly: true },
   lmstudio: { kind: "openai_compat", label: "LM Studio (local)", base_url: "http://localhost:1234/v1", localOnly: true },
-  custom: { kind: "openai_compat", label: "Custom (OpenAI-compatible)", base_url: "", localOnly: true },
+  custom: { kind: "openai_compat", label: "Custom (OpenAI-compatible)", base_url: "" },
 };
 
 export const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);

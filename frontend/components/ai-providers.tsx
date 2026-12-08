@@ -77,12 +77,13 @@ type RowProps = {
 
 function ProviderRow({ provider, busy, local, run, report, save: store, move, remove }: RowProps) {
   const [key, setKey] = useState("");
+  const [name, setName] = useState(provider.label);
   const [model, setModel] = useState(provider.model);
   const [baseUrl, setBaseUrl] = useState(provider.base_url ?? "");
   const [models, setModels] = useState<string[]>([]);
 
   function save(patch: Partial<Provider> = {}): Provider {
-    const next = editProvider(provider, { model, base_url: baseUrl, api_key: key, ...patch });
+    const next = editProvider(provider, { label: name.trim() || provider.label, model, base_url: baseUrl, api_key: key, ...patch });
     store(next);
     setKey("");
     return next;
@@ -96,8 +97,18 @@ function ProviderRow({ provider, busy, local, run, report, save: store, move, re
           onChange={(e) => void run(async () => { save({ enabled: e.target.checked }); })} />
         Enabled
       </label>
-      {local && provider.kind === "openai_compat" && (
-        <Input aria-label={`${provider.label} base URL`} value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} />
+      {provider.custom && (
+        <Input aria-label={`${provider.label} name`} value={name} maxLength={60} placeholder="Name"
+          onChange={(e) => setName(e.target.value)} />
+      )}
+      {(provider.custom || (local && provider.kind === "openai_compat")) && (
+        <Input aria-label={`${provider.label} base URL`} value={baseUrl} placeholder="https://your-server.com/v1"
+          onChange={(e) => setBaseUrl(e.target.value)} />
+      )}
+      {provider.custom && (
+        <p className="text-xs text-muted-foreground">
+          Your key and photos go to this address. It must use https and accept requests from a browser.
+        </p>
       )}
       <Input type="password" autoComplete="off" aria-label={`${provider.label} API key`} value={key}
         placeholder={provider.api_key ? "Key saved. Leave empty to keep it." : "API key"}

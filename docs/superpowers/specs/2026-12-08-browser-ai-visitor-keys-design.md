@@ -43,8 +43,8 @@ The user chose A and approved removing the Python AI engine.
 (gone when the tab closes), or `localStorage` if the visitor ticks "Remember on this device".
 The key field never shows a saved key. Changing a provider's address drops its key.
 
-**Providers.** Live site: Gemini, Claude, OpenAI, OpenRouter, Groq, DeepSeek. Ollama, LM Studio and
-custom addresses appear only on localhost; a local server may also need to allow the page's origin.
+**Providers.** Live site: Gemini, Claude, OpenAI, OpenRouter, Groq, DeepSeek and a custom OpenAI-compatible
+address with editable name and URL (added at the user's request). Ollama and LM Studio appear only on localhost; a local server may also need to allow the page's origin.
 
 **UI.** The panel always shows. It says: photos (1024 px, metadata removed) are sent to the enabled
 providers when sorting starts; keys stay in this browser, where any script on the page could read them.

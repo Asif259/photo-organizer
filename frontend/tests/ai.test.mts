@@ -112,4 +112,5 @@ test("changing the address drops the saved key", () => {
   assert.equal(editProvider(one, { model: "n", api_key: "" }).api_key, "secret-a1");
   assert.equal(editProvider(one, { base_url: "https://other.example/v1", api_key: "" }).api_key, "");
   assert.equal(newProvider("openai").base_url, "https://api.openai.com/v1");
+  assert.equal(newProvider("custom").custom, true);
 });

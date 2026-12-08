@@ -11,7 +11,7 @@ const keyName = (id: string) => `photo-organizer.key.${id}`;
 export function newProvider(preset: string): Provider {
   const { kind, label, base_url = "" } = PRESETS[preset];
   const id = Math.random().toString(36).slice(2, 10);
-  return { id, kind, label, base_url, api_key: "", model: "", enabled: true, remember: false };
+  return { id, kind, label, base_url, api_key: "", model: "", enabled: true, remember: false, custom: preset === "custom" };
 }
 
 /** A blank key keeps the saved one, unless it would now go to a different address. */

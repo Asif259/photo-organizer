@@ -19,7 +19,7 @@ The web app does the whole job in your browser: it reads capture dates, previews
   - Download a local JSON report of the current plan with original names, destinations, timestamps, date sources, camera, descriptions, AI provider and sizes. The ZIP and report use the same plan.
   - Download a ZIP of `<folder>/<proposed name>`. Originals are read, never changed.
 - **AI organizing (optional, your own API key, no backend)**
-  - Gemini, Claude, OpenAI, OpenRouter, Groq and DeepSeek. When you run the app on your computer, also Ollama, LM Studio or a custom OpenAI-compatible address. Providers are tried in your order.
+  - Gemini, Claude, OpenAI, OpenRouter, Groq, DeepSeek, or a custom OpenAI-compatible address (https, and it must allow browser requests). When you run the app on your computer, also Ollama and LM Studio. Providers are tried in your order.
   - Describe what you want. The AI proposes folders and a filename pattern, which you can edit.
   - It then picks one folder and a short description per photo. Anything unclear goes to Needs Review. The AI only classifies; it cannot touch files.
   - **Privacy:** a resized copy (at most 1024 px, metadata removed) of each photo is sent to the provider that answers. Running locally with only Ollama or LM Studio keeps photos on your computer; the local server must allow the page's origin.

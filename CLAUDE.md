@@ -33,7 +33,7 @@ A simple Photo Organizer that:
 - Flow: user prompt → editable folder list and pattern → one request per photo → review → ZIP.
 - Manual edits win over AI. Manual folders and date organizing work without AI.
 - Photos are sent (resized to 1024 px, metadata removed) only when the user starts sorting, only to enabled providers. The UI must say so.
-- Keys stay in the visitor's browser (`sessionStorage`; `localStorage` only if they tick "Remember") and go only to their provider, never to our servers. Custom and local addresses are offered only on localhost.
+- Keys stay in the visitor's browser (`sessionStorage`; `localStorage` only if they tick "Remember") and go only to their provider, never to our servers. A custom OpenAI-compatible address (https) is offered everywhere; Ollama and LM Studio presets only on localhost.
 
 ## Naming rules (shared by Python and TypeScript)
 - Source of truth: `shared/naming-cases.json`. Python tests and `frontend/scripts/check-naming.mts` must both pass it (`npm run check:naming` in `frontend/`).
